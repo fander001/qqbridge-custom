@@ -13,11 +13,49 @@ index 7c14fa2..02296ce 100644
  # Windows .bat 必须 CRLF：cmd.exe 对 LF-only 批处理有已知怪癖（label/goto 场景），
  # 而 start.bat 的守护循环正是 goto loop。
  #
+diff --git a/.github/ISSUE_TEMPLATE/bug_report.yml b/.github/ISSUE_TEMPLATE/bug_report.yml
+index 9b3585a..aff7175 100644
+--- a/.github/ISSUE_TEMPLATE/bug_report.yml
++++ b/.github/ISSUE_TEMPLATE/bug_report.yml
+@@ -41,7 +41,7 @@ body:
+     attributes:
+       label: qq-bridge 版本
+       description: "`package.json` 的 `version`，或 release tag"
+-      placeholder: v0.2.2-rc1
++      placeholder: v0.2.1-r1
+     validations:
+       required: true
+ 
+@@ -50,7 +50,7 @@ body:
+     attributes:
+       label: DSH 版本
+       description: "`dsh --version` 的输出，或安装包的版本号"
+-      placeholder: 0.2.2-rc.1
++      placeholder: 0.2.1-rc.2
+     validations:
+       required: true
+ 
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index 7e9b2e1..f04247d 100644
+index 59839c2..f04247d 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -105,8 +105,9 @@ jobs:
+@@ -93,8 +93,6 @@ jobs:
+         run: node scripts/privacy-scan.mjs --tracked-only
+ 
+   audit:
+-    # 主回归保留原 job 名：GitHub 分支保护若锁了 "离线回归（test:audit）"，
+-    # 这里改名会直接让 required check 失联。
+     name: 离线回归（test:audit）
+     runs-on: windows-latest
+     steps:
+@@ -102,35 +100,17 @@ jobs:
+ 
+       - uses: actions/setup-node@v5
+         with:
+-          # DSH 0.2.2 起要求 Node 24.9+；主回归跑在目标运行时上。
+-          node-version: '24'
++          node-version: '22'
+           cache: npm
  
        # 注意：不能用 --ignore-scripts。postinstall 会给 @snowluma/sdk 的相对导入补 .js，
        # 跳过它 test-snowluma-upstream-health.mjs 必然失败（上游包的 ESM 打包问题）。
@@ -29,6 +67,27 @@ index 7e9b2e1..f04247d 100644
  
        - name: 依赖漏洞检查（阻止高危和严重漏洞）
          run: npm audit --omit=dev --audit-level=high
+ 
+       - name: npm run test:audit
+         run: npm run test:audit
+-
+-  audit-node22:
+-    # 兼容线：桥接 package.json 仍声明 >=22.13，单独跑一条，不去动主 job 的 check 名。
+-    name: 离线回归（Node 22 兼容）
+-    runs-on: windows-latest
+-    steps:
+-      - uses: actions/checkout@v5
+-
+-      - uses: actions/setup-node@v5
+-        with:
+-          node-version: '22'
+-          cache: npm
+-
+-      - name: npm ci
+-        run: npm ci
+-
+-      - name: npm run test:audit
+-        run: npm run test:audit
 diff --git a/.gitignore b/.gitignore
 index 55270e0..8d81f19 100644
 --- a/.gitignore
@@ -78,238 +137,275 @@ index 55270e0..8d81f19 100644
 +**/privacy-rules.json
 +*.tar
 +*.zst
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index a0f5661..bdd96c2 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -8,7 +8,7 @@
+ | 需要 | 版本 | 说明 |
+ | --- | --- | --- |
+ | Windows | 10 / 11 | 大量依赖 Windows 的 ACL、控制台编码与进程行为；Linux / macOS 不在支持范围 |
+-| Node.js | **>= 22.13** | 见 `package.json` 的 `engines`；与 DSH 0.2.2 同机部署需 >= 24.9 |
++| Node.js | **>= 22.13** | 见 `package.json` 的 `engines` |
+ | npm | 随 Node | 仓库带 `package-lock.json`，请用它锁定版本 |
+ 
+ ## 2. 本地跑起来
+@@ -33,7 +33,7 @@ npm run test:audit
+ | `npm run privacy-scan:history` | 需要完整 clone | 追加扫描全部 git 历史（发布前必跑，历史未清理时会报出已知泄漏） |
+ | `npm run verify:adaptation` | **需要活的 DSH** | DSH 协议适配对账（含活体回合），CI 里跑不了 |
+ | `npm run test:mcp-servers` | 离线 | 三个 MCP server 的工具清单 |
+-| `node src/self-test.js` | 仅需 DSH 在线 | DSH 会话、prompt 与事件流；不验证 QQ / SnowLuma 收发 |
++| `node src/self-test.js` | 需要 DSH + SnowLuma 在线 | 端到端链路 |
+ 
+ `privacy-scan` 的规则文件 `scripts/privacy-rules.json` **不进仓库**（它本身会记录敏感判断依据）。
+ 没有它时扫描只走内置默认规则；干净 clone 上应当**直接通过**（内置规则已把测试夹具与文档占位符排除）。
 diff --git a/README.en.md b/README.en.md
-index 7790e68..19131b5 100644
+index d046c1e..1512c02 100644
 --- a/README.en.md
 +++ b/README.en.md
-@@ -1,106 +1,155 @@
--# qq-bridge
-+# QQ ↔ DeepSeek Harness Bridge (qq-bridge)
+@@ -1,5 +1,7 @@
+ # qq-bridge
  
--[中文](README.md) · [Setup guide](docs/guides/DSH_SETUP.md) · [Issues](https://github.com/Derpyu520/qq-bridge/issues)
-+> Connect QQ messages to DeepSeek Harness (DSH) agents: QQ friends/groups become DSH conversations, and agent replies (including questions and tool approvals) are sent back to QQ.
- 
--A local message bridge that forwards message events and AI replies between the **OneBot v11 interfaces provided by SnowLuma** and [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness).
--
--> [!IMPORTANT]
--> **qq-bridge is independently maintained. It is not a SnowLuma subproject and is not affiliated with SnowLuma, DeepSeek, or Tencent / QQ.**
--> It communicates through the **OneBot v11 interfaces** exposed by SnowLuma. The bridge and the SnowLuma backend are deployed and maintained independently, without affiliation, partnership, or endorsement. OneBot v11 is a public protocol, not a proprietary SnowLuma protocol.
-+> ⚠️ **Current release `v0.2.1-r1`, targets DSH 0.2.1-rc.2** (also compatible with 0.2.0-rc.2; verified item by item on both — run `npm run verify:adaptation`). It uses the persistent local signing key to **mint the session Cookie offline**, slash RPC endpoints and the `/api/remote.mux` event stream — a protocol generation introduced in DSH `0.1.2-alpha.1`, incompatible with the older dot-endpoint protocol. Reading the launch token out of the old guard logs has not worked since DSH 0.1.7 (the token is generated per process and never written to disk). Agent presets are `@deepseek-ai/dsh-agent-preset` Cordis rows since DSH 0.1.7 (the `~/.dsh/.agent-presets/` directory mechanism is gone). On **DSH `0.1.1-rc.2` or earlier**, use tag [`v0.1.0`](https://github.com/Derpyu520/qq-bridge/releases/tag/v0.1.0); for **DSH 0.1.5-rc.1** use [`v0.1.5`](https://github.com/Derpyu520/qq-bridge/releases/tag/v0.1.5); for **DSH 0.1.7-rc.2** use [`v0.1.7`](https://github.com/Derpyu520/qq-bridge/releases/tag/v0.1.7).
-+>
-+> **r4 highlights**: sticker/animated-emoji pipeline (CDN first, `emoji_id` fallback, multi-address DNS failover), web search now reuses DSH's own DeepSeek search backend (Bing only as fallback), `qq_wait_for_messages` long-polling past the 300 s undici timeout, plus fixes for the mode-switch rollback, permanent "busy" turns, missing self-identity injection and a full-project audit. Details: [Release v0.2.0-r4](https://github.com/Derpyu520/qq-bridge/releases/tag/v0.2.0-r4).
-+>
-+> **v0.2.1-r1 highlights**: DSH 0.2.1-rc.2 adaptation. Fixes a **P0** — the `{{cwd}}` prompt variable used by both QQ presets was removed in DSH 0.2.1, so *every* turn failed during system-prompt assembly before the model ran (QQ showed it as "no reply at all"). Also adds the newly global `working_directory` tool plus the terminal / session-query / plugin-market families to the safety guard. Details: [docs/guides/DSH_021_ADAPTATION.md](docs/guides/DSH_021_ADAPTATION.md).
++This customization uses the upstream v0.2.2-final baseline and was verified with DSH 0.2.2-rc.5. See the [customization documentation](README.md) for the QQ chat model extension, shared Tencent TTS and checked upgrade bundle.
++
+ > [!IMPORTANT]
+ > **This project was archived on 2026-11-18.**
  >
--> **Terminology and boundaries**: qq-bridge does not inject into or hook the QQ or SnowLuma processes, and does not modify SnowLuma itself or its native components. It does read local OneBot configuration and access tokens, connects to the OneBot interfaces, and patches the local `@snowluma/sdk` installation for ESM imports during `npm install`. “Persona injection” means adding text to prompts, while “prompt injection” means attacks from untrusted content. Upstream `[Hook]` entries refer only to SnowLuma's integration mechanism, not to qq-bridge.
-+> The default branch `main` **is** this version — a plain `git clone` gets it, no branch switching needed.
+diff --git a/RULES.md b/RULES.md
+index f3a8beb..1a63d98 100644
+--- a/RULES.md
++++ b/RULES.md
+@@ -20,8 +20,8 @@
+ > 切换回 `chat` 后，owner 私聊也回到 qq-chat 安全预设。
+ >
+ > 注：DSH 0.1.5 已不存在 `router-standard` preset。桥接现在留空表示「用 DSH 默认 preset」，
+-> 并在启动时读取 `agentPresets/list` 校验；只有 `closed-agent` 管理员私聊允许在 preset 不存在时回退默认值并打警告。
+-> `chat` / `reserved` / `reserved2` 的 QQ 安全 preset 缺失时会拒绝创建会话，绝不回退到 `standard`（否则 QQ 群会获得本地工具）。
++> 并在启动时读取 `agentPresets/list` 校验；填了不存在的 preset 名会回退到默认值并打警告，
++> 绝不会创建出「无 preset」会话（那会被 DSH 套上 `standard`，对 QQ 群是安全回归）。
  
--```text
--QQ ↔ SnowLuma ↔ qq-bridge ↔ DeepSeek Harness ↔ Model provider
--             OneBot v11
--```
-+For the detailed Chinese guide, see **[docs/guides/PROJECT_GUIDE.md](docs/guides/PROJECT_GUIDE.md)**.
-+The documentation index (one line per doc, with "still current?" notes) is **[docs/README.md](docs/README.md)**;
-+the repository/folder and script-naming conventions are in **[docs/FOLDER_MAP.md](docs/FOLDER_MAP.md)**.
+ ## 权限分层
  
--## Features
-+## Architecture
+diff --git a/SECURITY.md b/SECURITY.md
+index ac7dc3a..4ddaed0 100644
+--- a/SECURITY.md
++++ b/SECURITY.md
+@@ -23,7 +23,7 @@ qq-bridge 会接触本机 OneBot 接入令牌、DSH 会话 Cookie 与控制台
+ 这是一个单人维护的项目。**没有 SLA、没有 72 小时承诺**。承诺只有一条：
+ 只要报告有效，修完之后会在 release notes 里写明，并在 advisory 里登记你的贡献（除非你要求匿名）。
  
--| Use case | Capability |
--| --- | --- |
--| Message bridge | Separate sessions for groups and private chats; text, images, stickers, and quoted replies |
--| Chat and simulation | Regular chat (`chat`), two generations of social simulation (`reserved` / `reserved2`), and custom roles |
--| Personal assistant | `closed-agent` grants full DSH tools in owner-only private chats; enable with care |
--| Local management | Console for modes, allowlists, approvals, logs, and model usage |
-+```
-+QQ messages ──► SnowLuma (OneBot v11 WS) ──► qq-bridge ──► DSH Web API (127.0.0.1:3080/api)
-+                                                    ▲                      │
-+                                                    └── agent replies / questions / approvals ┘
-+```
+-- 受支持版本：**最新一个 release 线**，具体版本以 [GitHub Releases](https://github.com/Derpyu520/qq-bridge/releases) 为准。更早的版本只做"是否受影响"的确认，不单独发补丁。
++- 受支持版本：**最新一个 release 线**（当前 `v0.2.1-rN`）。更早的版本只做"是否受影响"的确认，不单独发补丁。
+ - 已公开讨论过、上游已有 CVE 的依赖问题：走 Dependabot，不必单独上报。
  
--## Quick start
-+- **QQ side**: `@snowluma/sdk` provides the OneBot v11 WebSocket client.
-+- **DSH side**: adapted for DSH 0.1.2+ and **re-verified on 0.2.1-rc.2** — session Cookie minted from the persistent local signing key, `/api/<namespace>/<method>` slash RPC, and `/api/remote.mux` + `session/follow` event stream (the pending queue is read from `value.projections[<id>].values.inbox`, with the unary `session/projections` RPC as the primary path). The per-session model is pinned by the bridge via `session.selectModel` from `config.json`'s `dsh.model` (default `deepseek-flash` = DeepSeek-V41-Flash, multimodal).
-+- **Agent tools**: three bundled MCP servers expose a restricted QQ toolset (`qq_status`, `qq_list_groups`, `qq_get_group_history`, `qq_send_group_message`, `qq_reply`, etc.), a read-only host probe (`snowluma_status` only), and a read-only `web_search` / `web_fetch` pair with SSRF protection.
-+  ⚠️ **`start_snowluma` / `stop_snowluma` (and `snowluma.allowProcessControl`) were removed in v0.1.5**: SnowLuma EULA §5.4 requires prior written permission to deploy its proprietary native components through automated scripts. This program only probes, never deploys — installing, starting and scanning SnowLuma is always up to you. See [LICENSE](LICENSE) and [RULES.md](RULES.md).
-+- **Console**: a local web console at `http://127.0.0.1:3100`, organised into ten task-based pages (Overview, Sessions & Approvals, Persona, Social v2, Social v1, Slang, Usage & Cost, Access & Security, Operations, Tool Reference) with cross-page feature search and a **light / dark theme** (one-click toggle in the header; follows the OS preference until you choose), for mode switching, role management, whitelist/admin settings, slang management, memory, stickers and more. The Persona page manages roles (view/edit/rename/duplicate/delete the prompt of each persona), shows and edits both prompt layers separately — the **simulation prompt** built into the preset (tool/behaviour protocol; synced to DSH, restart required) and the **persona prompt** (`roles/*.md`; applied immediately) — and sets the **DSH reasoning effort** (`max` by default, `high`/`low` selectable). The **Usage & Cost** page shows real-time token consumption and its price in CNY, broken down per group/friend and per conversation turn (see [docs/guides/TOKEN_USAGE_CONSOLE.md](docs/guides/TOKEN_USAGE_CONSOLE.md)).
+ ---
+diff --git a/docs/README.md b/docs/README.md
+index 498765a..19bcb7f 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -27,7 +27,7 @@
  
--Use **Windows 10 / 11 and Node.js ≥ 22.13**, with these two services running separately:
-+## Features
+ | 文档 | 内容 | 状态 |
+ | --- | --- | --- |
+-| [DSH 0.2.2 适配记录](guides/DSH_022_ADAPTATION.md) | DSH 0.2.2-rc.1 适配证据、思考强度、会话恢复权限与 Node 24 基线 | ✅ 2026-11-05 实测 / 11-06 分支复查，对应 `v0.2.2-rc1` |
++| [DSH 0.2.1 适配记录](guides/DSH_021_ADAPTATION.md) | DSH 0.2.1-rc.2 适配证据、失效提示词变量与工具守卫 | 🗄️ 2026-10-22，对应 `v0.2.1-r1` |
+ | [2026-10-31 仓库体检](guides/AUDIT_2026-10-31.md) | 会话资料隔离、发送撤权、网络与路径边界、依赖和历史隐私扫描 | 🗄️ 2026-10-31 |
+ | [2026-10-31 issues 核查](guides/ISSUE_STATUS_2026-10-31.md) | 当时未关闭 issues 的逐项结论、验证范围与未复现事项 | 🗄️ 2026-10-31 |
+ | [2026-10-31 Code scanning 核查](guides/CODE_SCANNING_2026-10-31.md) | 当时 14 条告警的风险判断、修复与复扫边界 | 🗄️ 2026-10-31 |
+@@ -36,8 +36,7 @@
  
--- **DSH Web**: validation records cover `0.2.0-rc.2` / `0.2.1-rc.2`. See [compatibility](docs/guides/DSH_SETUP.md#兼容范围) for other versions.
--- **SnowLuma**: follow the [upstream instructions](https://github.com/SnowLuma/SnowLuma) to install, start, and sign in. Enable its OneBot **WebSocket server** and **HTTP API**.
-+- Bridges QQ group/private messages to DSH agent sessions.
-+- Social simulation mode ("simulated group friend") with idle/active/probing/exiting states.
-+- Space-based message splitting for more natural multi-message replies.
-+- Whitelist/blacklist access control, fail-closed by default.
-+- Sensitive text audit prevents paths/credentials from being sent to QQ.
-+- MCP tools for reading group history/members, sending messages, replying with quotes, and (in `reserved2`) full simulated-group-friend tooling.
-+- Slang/network-expression learning with human confirmation.
-+- Lightweight memory system for active topics, pending thoughts and member impressions.
-+- Sticker library integration with AI-friendly sticker usage.
+ | 文档 | 内容 | 状态 |
+ | --- | --- | --- |
+-| [DSH 0.2.1 适配记录](guides/DSH_021_ADAPTATION.md) | DSH 0.2.1-rc.2 适配证据、失效提示词变量与工具守卫 | 🗄️ 2026-10-22，对应 `v0.2.1-r1` |
+-| [DSH 0.2.0 适配记录](guides/DSH_020_ADAPTATION.md) | DSH 0.2.0-rc.2 适配及后续 `v0.2.0-rN` 发布记录 | 🗄️ 历史资料；当前 DSH 适配说明优先看 0.2.2 记录 |
++| [DSH 0.2.0 适配记录](guides/DSH_020_ADAPTATION.md) | DSH 0.2.0-rc.2 适配及后续 `v0.2.0-rN` 发布记录 | 🗄️ 历史资料；当前 DSH 适配说明优先看 0.2.1 记录 |
  
--### 1. Get the project
-+## Requirements
+ ## 本地未入库资料
  
--Run in PowerShell:
-+- Node.js >= 22.13
-+- Running DeepSeek Harness Web (default `http://127.0.0.1:3080`)
-+- Running SnowLuma with OneBot v11 WebSocket and HTTP API enabled
+@@ -60,6 +59,6 @@
+ | 查看用量与费用口径 | [用量看板](guides/TOKEN_USAGE_CONSOLE.md) |
+ | 修改控制台并运行离线回归 | [控制台测试指南](guides/CONSOLE-UI-TESTING.md) |
+ | 修改安全相关代码 | [安全基线](guides/SECURITY_BASELINE.md) |
+-| 核查 DSH 版本适配 | [0.2.2 适配记录](guides/DSH_022_ADAPTATION.md) |
++| 核查 DSH 版本适配 | [0.2.1 适配记录](guides/DSH_021_ADAPTATION.md) |
+ | 查找目录或脚本用途 | [FOLDER_MAP](FOLDER_MAP.md) |
+ | 报告安全问题 | [安全策略](../SECURITY.md) |
+diff --git a/docs/guides/CODE_SCANNING_2026-10-31.md b/docs/guides/CODE_SCANNING_2026-10-31.md
+index 8a3384b..7ada35f 100644
+--- a/docs/guides/CODE_SCANNING_2026-10-31.md
++++ b/docs/guides/CODE_SCANNING_2026-10-31.md
+@@ -22,7 +22,7 @@
+ - 动态 5xx 与嵌套转发预览中的异常不向客户端返回路径或堆栈，诊断详情仍可从本机脱敏日志查看。
+ - 校验提示、DSH 离线提示、语音限流的 429 重试说明，以及发送失败后的额度回滚仍然有效。
  
--```powershell
--git clone https://github.com/Derpyu520/qq-bridge.git
--cd qq-bridge
--npm install
--Copy-Item config.example.json config.json
-+## Quick Start
-+
-+```bash
-+npm install        # postinstall automatically patches the @snowluma/sdk ESM packaging bug
+-验证结果（当轮）：`npm run test:audit` **55/55 个脚本通过**；语法检查、`git diff --check` 与工作树隐私扫描（含新增文件）通过。
++验证结果：`npm run test:audit` **55/55 个脚本通过**；语法检查、`git diff --check` 与工作树隐私扫描（含新增文件）通过。
+ 
+ 本轮会改变四项行为：超范围延迟被收敛（零值仍沿用原默认间隔）；HTTP 不再接受 `ffmpegPath` 字段；动态 5xx 与嵌套预览异常详情需查 `state/bridge.log`；语音超频明确返回 429。未连接真实 QQ / DSH，也未向任何会话发送消息。
+ 
+diff --git a/docs/guides/CONSOLE-UI-TESTING.md b/docs/guides/CONSOLE-UI-TESTING.md
+index ccab2b8..a9eecdf 100644
+--- a/docs/guides/CONSOLE-UI-TESTING.md
++++ b/docs/guides/CONSOLE-UI-TESTING.md
+@@ -29,7 +29,7 @@ npm run test:console-ui          # 等价于 node scripts/test-console-ui.mjs
+ node scripts/test-console-ui.mjs --artifacts=docs/ui-verification
  ```
  
--`main` is the release branch; `dev` is for development and testing.
-+Copy `config.example.json` to `config.json`, then edit:
+-脚本需要 Playwright 模块，优先使用项目内安装的 `playwright`。Windows 上会优先使用已安装的 Chrome / Edge，省去额外下载浏览器；未找到本机浏览器时使用 Playwright 的 Chromium。可安装 Playwright 及其浏览器，或通过以下环境变量指定：
++脚本使用 Playwright 和 Chromium。优先使用项目内安装的 `playwright`；Windows 上若未安装 Playwright，会自动改用本机 Chrome / Edge，无需下载浏览器。其他环境可安装 Playwright 及其浏览器，或通过以下环境变量指定：
  
--### 2. Configure
-+```bash
-+cp config.example.json config.json
-+```
+ - `PLAYWRIGHT_MODULE`：Playwright 模块目录（例如 `npm install --no-save playwright` 后指向 `node_modules/playwright`）。
+ - `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`：Chromium / Chrome 可执行文件。
+@@ -45,15 +45,14 @@ node scripts/test-console-ui.mjs --artifacts=docs/ui-verification
+ - 一代社交参数与会话阶段。
+ - 黑话添加、搜索、标签切换、确认对话框与学习参数。
+ - 测试消息、AI 提醒仅发送到 mock API。
+-- 原有 24 次写请求与改造前的 API payload 基线逐项比较；二代配置仅剥离新增的 `sendVoice` 字段，并先独立断言其默认值。
+-- ACL「重新检测」请求与语音开关双向保存独立验证，不写入历史基线。
++- 全部 24 次写请求与改造前的 API payload 基线逐项完全比较。
+ - 手机 390px 与平板 768px 下十个视图没有页面级横向溢出。
+ - 深色模式：切换生效、写入 `localStorage`、刷新后保持、`aria-pressed` 与 `color-scheme` 同步、正文对比度 ≥ 7:1、深色下 390 / 768px 无横向溢出。
+ - 未做选择时跟随系统 `prefers-color-scheme`。
+ - `prefers-reduced-motion: reduce` 下关闭背景动效、页面切换动画与过渡。
+ - 人格管理全流程：新建 → 点列表载入编辑（内容回填、按钮切到「保存修改」）→ 保存修改 → 改名保存（先重命名再保存）→ 删除（确认框自动接受），每步都断言列表随之更新。
+ - 仿真提示词：默认可查看且只读、解锁后可编辑、保存后回到只读并提示「需重启 DSH」。
+-- 思考强度：档位来自 DSH 公布的能力（含适配器自定义档位）、默认 max，可切换保存；另有「不指定（跟随模型）」，并断言页面明示会连带修改 DSH 全局默认。
++- 思考强度：档位来自 DSH 公布的能力（low/high/max）、默认 max、可切换保存，并断言页面明示会连带修改 DSH 全局默认。
+ - 无 JavaScript 错误、未知 API 或外部网络请求。
  
--Edit `config.json` and check at least these fields:
-+Key settings:
+ 新增的控制台 API 都已在 `console-ui-fixture.mjs` 里 mock；**改动控制台时若加了新接口，必须同步补 mock**，否则本套件会在「未知 API」这一项失败。
+@@ -64,9 +63,6 @@ node scripts/test-console-ui.mjs --artifacts=docs/ui-verification
  
--| Field | Value |
-+| Field | Description |
+ `console-ui-legacy-ids.json` 保存改造前的 225 个元素 ID。`console-ui-contracts.json` 来自原控制台在相同 fixture 中执行相同操作后的 24 次写请求，包含二代配置的完整嵌套参数。
+ 
+-新增的 `sendVoice` 在历史基线比较前断言为默认 `true`，比较时仅移除这一字段；
+-随后另测 `false → true` 两次保存，并严格比较其余完整配置。ACL「重新检测」也在基线比较后独立验证。
+-
+ 只有后端契约经过明确调整时才更新基线。`scripts/fixtures/console.before.html` 是改造前的原版控制台（通常无需改动），重录时运行：
+ 
+ ```sh
+diff --git a/docs/guides/DSH_020_ADAPTATION.md b/docs/guides/DSH_020_ADAPTATION.md
+index a9d72b4..9d32ef2 100644
+--- a/docs/guides/DSH_020_ADAPTATION.md
++++ b/docs/guides/DSH_020_ADAPTATION.md
+@@ -11,11 +11,6 @@
+ > 对应提交：`e43186a`（主体）；本文写于 2026-10-02。
+ >
+ > **上游行为标注**：文中出现的 SnowLuma `[Hook]`、原生组件、逐字节比对、运行时源码等，均为对 SnowLuma 行为的记录或观测；qq-bridge 自身不注入、不挂钩、不修改其本体。
+->
+-> **脚本改名提示**：本文写于 0.2.0 适配期间，当时的验证脚本叫
+-> `verify-dsh-020-adaptation.mjs`；后续已改名为
+-> [`verify-dsh-022-adaptation.mjs`](../../scripts/verify-dsh-022-adaptation.mjs)。
+-> 文中出现的旧命令仅作历史记录，当前请用 `npm run verify:adaptation`。
+ 
+ ---
+ 
+@@ -362,13 +357,13 @@ HTTP transport 下起作用，而三个 MCP server 全是 stdio。清掉是为
+ 
+ ## 10. 下次 DSH 升级的操作清单（可复用）
+ 
+-1. `npm run verify:adaptation`（先看红在哪；活 DSH 段是主要信号；脚本文件名随 DSH 版本改名，入口名不变）。
++1. `node scripts/verify-dsh-021-adaptation.mjs`（先看红在哪；活 DSH 段是主要信号）。
+ 2. `npm run scan:tool-names` —— **每次升级必跑**。守住两类漂移：假名静默失效、新能力漏隐藏。
+ 3. `node scripts/probe-020-protocol.mjs` —— 采样 `session/control` / `session/follow` / `$events` /
+    `session/cancel` 的**DSH RPC 返回结构（原始帧）**，与本文 §2.3 §8 对照。
+ 4. `node scripts/probe-020-settings.mjs` —— 命名空间是否还在、是否还可写。
+ 5. `npm run test:dsh-inbox` + `npm run test:session-retire:e2e` —— 队列与退役路径。
+-6. `npm run test:audit`（脚本数量以当前 `scripts/test-audit.mjs` 为准）与 `npm run verify:persona`。
++6. `npm run test:audit`（30 个脚本）与 `npm run verify:persona`。
+ 7. 若 DSH 改了 preset / 插件装载机制：`node scripts/setup-dsh.mjs` 后重启 DSH，再看
+    `npm run test:setup-idempotent`。
+ 8. `npm run privacy-scan` + `npm run diagnose:acl`（后者需在**无沙箱**终端跑）。
+@@ -488,11 +483,9 @@ SnowLuma 同一账号的 **HTTP token（3000）与 WS token（3001）不同**，
+ > （事件流水线订阅更全、`bot_status`、markdown 带 text、收发修复），
+ > **不会修「原生 hook 挂不上 QQ」**——那类问题要走 SnowLuma 自己的排查（QQ 版本、杀软拦注入、权限）。
+ 
+-### H. 版本号方案（历史 rN 与当前候选发布）
++### H. 版本号方案（自本版起）
+ 
+-历史发布的主版本号与 DSH 同步，后缀 `rN` 表示「同一 DSH 版本下桥接的第 N 次发布」。
+-0.2.2 线改用 `rcN` 表示桥接的候选发布，并在 GitHub 标记为 prerelease；
+-已经发布的历史标签保持原名：
++主版本号与 DSH 同步，后缀 `rN` 表示「同一 DSH 版本下桥接的第 N 次发布」：
+ 
+ | 标签 | 说明 |
  | --- | --- |
--| `dsh.baseUrl` | DSH Web address, default `http://127.0.0.1:3080`; select a provider and model available in DSH |
--| `snowluma.wsUrl` / `httpUrl` | OneBot WebSocket / HTTP addresses, for example `ws://127.0.0.1:3001` / `http://127.0.0.1:3000`; keep the ports separate |
--| `snowluma.accessToken` / `homeDir` | Your token and SnowLuma installation directory; when HTTP and WS use different tokens, the bridge must be able to discover both from that directory |
--| `ownerQQ` | Your administrator QQ ID |
--| `allow.private` / `allow.groups` | Allowed QQ IDs / group IDs; empty allowlists accept no conversations by default |
-+| `dsh.baseUrl` | DSH Web API URL, default `http://127.0.0.1:3080` |
-+| `dsh.authToken` | DSH launch token (a process-launch credential). **Normally leave this empty**: with no token the bridge mints the session cookie offline from the persistent signing key in `~/.dsh/.credentials.yaml`, which depends on no per-process state (since DSH 0.1.7 the launch token lives only in memory — the one in the old logs belongs to a previous process and only yields a 401). A value here is honoured first if you set one |
-+| `dsh.authHeader` / `dsh.authPrefix` | Legacy fields kept for compatibility; the current path uses Cookie auth and does not send this header |
-+| `snowluma.wsUrl` | SnowLuma OneBot **WebSocket** URL (e.g. `ws://127.0.0.1:3001`) |
-+| `snowluma.accessToken` | OneBot access token, leave empty if not configured |
-+| `snowluma.httpUrl` | OneBot **HTTP API** URL (e.g. `http://127.0.0.1:3000`); do not point this at the WebSocket port or you will get HTTP 426 |
-+| `ownerQQ` | Administrator QQ (highest privilege) |
-+| `allow.private` / `allow.groups` | Whitelist of QQ/group IDs |
-+| `consolePort` | Local console port, default `3100` |
+@@ -502,11 +495,9 @@ SnowLuma 同一账号的 **HTTP token（3000）与 WS token（3001）不同**，
+ | `v0.2.0-r4` | r4 —— 表情包/动图链路、DSH 同源联网搜索、issue 修复、整体体检（见附录 J） |
+ | `v0.2.1-r1` | r1（0.2.1 线）—— DSH 0.2.1-rc.2 适配，P0 `{{cwd}}` 提示词变量修复 + 工具面守卫补齐（见 [DSH_021_ADAPTATION.md](DSH_021_ADAPTATION.md)）。用 `-r1` 而不是裸 `v0.2.1`：那个标签已被上表撤回的 r2 占用过 |
+ | `v0.2.1-r2` | r2（0.2.1 线）—— 会话隔离、安全加固、断线投递与实例归属修复；继续沿用 `rN` 方案 |
+-| `v0.2.2-rc1` | 0.2.2 线第 1 个候选发布 —— DSH 0.2.2-rc.1 适配：自定义思考强度、冷会话恢复与权限先验、工具面回归网、Node 24 基线（见 [DSH_022_ADAPTATION.md](DSH_022_ADAPTATION.md)） |
+ 
+-`package.json` 是 `"private": true`（不发布到 npm）；包版本与标签保持一致，便于
+-`verify:adaptation` 对账。桥接 `0.2.2-rc1` 与上游 DSH `0.2.2-rc.1` 分别计数，
+-不应互相替换。
++`package.json` 是 `"private": true`（不发布到 npm），所以 `0.2.1-rN` 这种 prerelease 写法
++不产生 npm 语义影响；版本号与标签保持一致，便于 `verify:adaptation` 对账。
+ 
+ ### I. r3 时**未**修、r4 已修的问题
+ 
+diff --git a/docs/guides/DSH_021_ADAPTATION.md b/docs/guides/DSH_021_ADAPTATION.md
+index f58cf67..3aff8e4 100644
+--- a/docs/guides/DSH_021_ADAPTATION.md
++++ b/docs/guides/DSH_021_ADAPTATION.md
+@@ -13,11 +13,6 @@
+ > 版本身份：桥接 `v0.2.1-r1`（版本号方案见 DSH_020 附录 H：主版本与 DSH 同步，
+ > `r1` = 0.2.1 线第 1 次发布）。不用裸 `v0.2.1` 是因为历史上那次被撤回的标签
+ > 已经用过这个名字（commit `9bb7b98` 仍在历史里），重名只会让标签列表更难解释。
+->
+-> **脚本改名提示**：本文写于 0.2.1 适配期间，当时的验证脚本叫
+-> `verify-dsh-021-adaptation.mjs`；0.2.2 适配时已改名为
+-> [`verify-dsh-022-adaptation.mjs`](../../scripts/verify-dsh-022-adaptation.mjs)。
+-> 文中出现的旧命令仅作历史记录，当前请用 `npm run verify:adaptation`。
+ 
+ ---
+ 
+diff --git a/docs/guides/DSH_SETUP.md b/docs/guides/DSH_SETUP.md
+index 6b1fc53..9398354 100644
+--- a/docs/guides/DSH_SETUP.md
++++ b/docs/guides/DSH_SETUP.md
+@@ -17,14 +17,10 @@
+ | 0.1.2-alpha.1 | 历史标签 `v0.1.2-alpha.1` 使用 `persona.text`；当前分支不兼容该 schema |
+ | 0.1.2 的其他版本～0.1.4 | 当前预设不支持；没有逐版本验证的标签映射，建议升级到已验证版本 |
+ | 0.1.5-rc.1 / 0.1.7-rc.2 | 分别使用历史标签 `v0.1.5` / `v0.1.7` |
+-| 0.2.0-rc.2 / 0.2.1-rc.2 | 上一版适配目标；0.2.1 线使用 `v0.2.1-r1` / `v0.2.1-r2` |
+-| 0.2.2-rc.1 | 当前版本已有适配与验证记录（最终版本 `v0.2.2-final`，需 Node.js ≥24.9） |
+-
+-DSH 0.2.2 起上游要求 Node.js **≥24.9**；桥接程序本身仍兼容 `>=22.13`，
+-与 DSH 同机部署时请以 DSH 的要求为准。历史标签不包含后续安全修复；
+-0.2.1-rc.3 / rc.4 的变化已并入 0.2.2 的适配与验证记录（见
+-[DSH 0.2.2 适配记录](DSH_022_ADAPTATION.md)），但仍不能把某个环境成功或失败的结果
+-推广到全部安装。
++| 0.2.0-rc.2 / 0.2.1-rc.2 | 当前版本已有适配与验证记录 |
 +
-+Start:
-+
-+```bash
-+npm start
-+```
-+
-+Or double-click `start.bat` on Windows (guard mode with auto-restart).
++历史标签不包含后续安全修复。DSH 0.2.1-rc.3 的个别环境反馈仍需对应安装形态复现，
++不能把某个环境成功或失败的结果推广到全部安装。
  
--When running on the same machine, normally leave `dsh.authToken` empty so the bridge authenticates using local DSH credentials. See the [setup guide](docs/guides/DSH_SETUP.md) for details and troubleshooting.
-+## DSH Setup on Another Device
+ ## 安装步骤
  
--### 3. Install DSH plugins
-+The bridge and console can run without extra DSH setup, but the two DSH chat presets (`qq-chat` and `qq-chat-v2`) and the MCP servers must be installed into DSH once per machine:
+diff --git a/docs/guides/SECURITY_BASELINE.md b/docs/guides/SECURITY_BASELINE.md
+index f2a524b..052484d 100644
+--- a/docs/guides/SECURITY_BASELINE.md
++++ b/docs/guides/SECURITY_BASELINE.md
+@@ -31,7 +31,6 @@
+ | --- | --- | --- |
+ | 白名单 | `src/bridge.js` `allowed()` | `deny` 优先于 `allow`；两侧统一 `String()` 比较（兼容 OneBot int64 的数字/字符串差异）；allow 为空时返回 `allowAllWhenEmpty`（**默认 false**） |
+ | 模式门 | `modeAllowed()` / `isSessionAllowedInCurrentMode()` | 会话 key 必须严格匹配 `^(group\|private):\d+$`；`closed-agent` 只放行 `private:<ownerQQ>` |
+-| 冷会话恢复 | `sessionEvents()` + `reconcileSessionPolicies()` | 启动和每次事件流重连前，必须在线读取当前模式及 preset 清单，退役权限已失效的映射后才发送激活型 follow；查询失败或清单为空时保持冷会话未激活 |
+ | 配置失败 | `loadConfig()` | `config.json` 缺失/解析失败 → **fail-fast 退出**（不是"用默认值继续跑"） |
+ | 管理员识别 | `handleIncoming()` | `String(event.user_id) === String(cfg.ownerQQ ?? '')`；未配置 `ownerQQ` 时启动日志明确告警（审批/管理命令/封闭 agent 全部不可用） |
  
--```powershell
-+```bash
- node scripts/setup-dsh.mjs
- ```
- 
--This installs the chat presets and MCP tools into DSH. **It is required for a fresh installation.** Restart DSH afterwards. For profiles other than `web`, see the [setup guide](docs/guides/DSH_SETUP.md#安装步骤).
-+This installs:
- 
--### 4. Start and test
-+- the `qq-agent-presets` bundle, which generates the two `@deepseek-ai/dsh-agent-preset` rows (`qq-chat`, `qq-chat-v2`) plus the shared `qq-tool-restrict` safety guard
-+- MCP entries in `~/.dsh/profiles/web/cordis.patch.yml`
-+- `qq-mode-console` and `qq-agent-presets` in the profile `package.json` (`bundles` + `link:` dependencies)
-+- Default DSH mode set to `reserved2` (second-generation simulation), with a local `state/mode.json` fallback
- 
--```powershell
--npm start
--```
-+Then restart DSH. See [docs/guides/DSH_SETUP.md](docs/guides/DSH_SETUP.md) for details.
- 
--Open the [local console](http://127.0.0.1:3100) and enter the console token. Automatically generated tokens are stored in `state/console-token`; if `consoleToken` is set in `config.json`, use that value instead. Startup logs do not print the token. New installations default to second-generation simulation (`reserved2`), which speaks selectively; switch to `chat` for an initial message test from an allowed conversation.
-+## Security Notes
- 
--On Windows, `start.bat` also runs the bridge with automatic restart. Closing its window stops it.
-+- `config.json` and `state/` are **never committed**; the repository only ships `config.example.json`. Both are ACL-hardened to the owner / SYSTEM / Administrators (`npm run harden-acl`).
-+- MCP send tools enforce whitelist checks and reject CQ-code injection.
-+- Local paths, credentials, tokens and other sensitive patterns are filtered by the audit layer.
-+- Simulation sessions get **no local execution tools at all**: the preset's `qq-tool-restrict` row hides them from the tool schema at registration time and a runtime allowlist rejects anything outside the QQ MCP namespaces (`npm run scan:tool-names` re-checks that list against the installed DSH).
-+- The console uses a generated token when none is configured.
- 
--## Documentation and development
-+## Repository Layout
- 
--Most detailed documentation is currently in Chinese.
-+```
-+qq-bridge/
-+  config.example.json   # sanitized config template (real config.json is not in repo)
-+  docs/
-+    README.md           # documentation index (one line per doc + "still current?" notes)
-+    FOLDER_MAP.md       # folder layout and scripts/ naming conventions
-+    guides/             # user/operator facing: PROJECT_GUIDE, DSH_SETUP, VOICE, TOKEN_USAGE_CONSOLE, CONSOLE-UI-TESTING
-+    design/             # design & planning docs
-+    research/           # investigation notes
-+    audits/             # review / optimisation reports
-+    legacy/             # archived docs that were superseded
-+  dsh/agent-presets/    # qq-chat / qq-chat-v2 DSH agent preset templates
-+  plugins/qq-agent-presets  # DSH bundle: generates the qq-chat / qq-chat-v2 preset patch rows + the shared tool guard
-+  plugins/qq-mode-console  # DSH plugin: exposes the qq-mode settings namespace (host half only; no UI card yet)
-+  src/                  # bridge core and MCP servers
-+  public/
-+    console.html        # local web console
-+  roles/                # persona cards
-+  assets/               # images (the intro video ships as a release asset, not in the repo)
-+  scripts/              # tests and helper scripts
-+  state/                # runtime data (not in repo)
-+```
- 
--| Task | Documentation |
--| --- | --- |
--| Install, upgrade, or troubleshoot | [DSH setup](docs/guides/DSH_SETUP.md) |
--| Modes, permissions, and commands | [Usage rules](RULES.md) |
--| Model usage and cost estimates | [Usage dashboard](docs/guides/TOKEN_USAGE_CONSOLE.md) |
--| Contribute | [Contributing](CONTRIBUTING.md) · [Security baseline](docs/guides/SECURITY_BASELINE.md) |
--| Report a vulnerability | [Security policy](SECURITY.md) |
--| Find other documentation | [Documentation index](docs/README.md) |
-+The standalone **voice sender tool** (`voice-cli.mjs`, `voice-gui.mjs`, `public/voice.html`, `发语音.cmd`)
-+lives in the sibling folder **`../voice-tool/`** — it only needs SnowLuma, and reuses this repo's
-+`src/voice-core.js` / `src/snowluma-conn.js` as the single shared implementation.
- 
--Develop on `dev` and run the offline suite before submitting a PR:
-+## Testing
- 
--```powershell
--npm run test:audit
--```
-+`npm run test:audit` runs isolated regression tests without production credentials, DSH, or QQ messages. The detailed audit is in [docs/audits/AUDIT_REPORT_2026-09-20.md](docs/audits/AUDIT_REPORT_2026-09-20.md) (Chinese); the 2026-09-18 one it superseded is archived in [docs/legacy/](docs/legacy/).
- 
--## Usage boundaries and license
-+After upgrading, legacy QQ session mappings without permission metadata are recreated once. Mode or preset changes also retire the old mapping and recreate the session on the next message; DSH history is retained.
-+
-+```bash
-+npm run self-test       # DSH-side link test, no QQ/SnowLuma required
-+npm run test-md
-+npm run test-wait
-+npm run test-vision
-+npm run test-forward
-+npm run test-slang
-+npm run test-stickers
-+```
- 
--- Use only in conversations where participants are informed and use is permitted. Follow platform rules; using an unofficial QQ backend may lead to account restrictions.
--- DSH sends chat content to your configured model provider. Automatic slang research is enabled by default and may send extracted keywords to search services. See [NOTICE](NOTICE.md#四数据传输) for data flows and controls.
--- Protect `config.json`, `state/`, and console tokens. Keep services accessible only locally.
--- While DSH is offline, messages are queued only in memory, up to 50 per conversation. The queue is lost when the bridge exits and delivery is not guaranteed.
--- The bridge does not implement QQ login or its underlying protocol, or install, bundle, start, or stop the SnowLuma backend. It currently uses client packages including `@snowluma/sdk`; third-party terms apply separately.
-+## Compliance
- 
--The current code is available under [PolyForm Noncommercial 1.0.0](LICENSE) for noncommercial use. Releases up to and including `v0.2.1-r1` retain their original MIT license. See [NOTICE](NOTICE.md) for third-party components, project independence, and usage risks.
-+SnowLuma is an independent third-party project and is not affiliated with Tencent/QQ. This project is for learning and technical research only; please follow the relevant terms and the QQ User Agreement.
+@@ -51,7 +50,7 @@
+ | 机制 | 位置 | 行为 |
+ | --- | --- | --- |
+ | 敏感信息拦截 | `auditAndSend()` / `SENSITIVE_RE` / `assertOutboundAuditOk()` | 回复含本机路径、UNC、凭据赋值形态 → **整条拦截不发**；语音按文件名审计；错误文本、审批理由、工具名同样过审 |
+-| 会话令牌防外发 | `redactKnownTokensOnly()` + `sendMessagesV2()` + `onebotSend()` | 已知 agent token 在发送前脱敏；分条批次先拼接预检，命中则整批不发，防止短片段逐条通过；实际发送前仍逐条复核 |
++| 会话令牌防外发 | `redactKnownTokensOnly()` + `onebotSend()` | 所有已知 agent token 在发送前脱敏；文本里若仍出现已知令牌则**直接抛错不发** |
+ | CQ 注入 | `onebotSend()` | 出站文本一律包成 `{type:'text'}` 段并做 `[CQ:` → `[CQ：` 转义，杜绝 CQ 码注入 |
+ | @ 限制 | `onebotSend()` | `atUserId` 只接受正整数，禁止 `@all` |
+ | 发送限流 | `socialV2.send.*` / `voice.*` / `sticker.collect.*` | 每分钟/每小时硬上限，超限拒绝并退避 |
 diff --git a/dsh/agent-presets/qq-chat-v2/agent.cordis.yml b/dsh/agent-presets/qq-chat-v2/agent.cordis.yml
-index b23ea3e..28c434c 100644
+index b23ea3e..5be9b94 100644
 --- a/dsh/agent-presets/qq-chat-v2/agent.cordis.yml
 +++ b/dsh/agent-presets/qq-chat-v2/agent.cordis.yml
 @@ -17,15 +17,10 @@
@@ -454,7 +550,7 @@ index b23ea3e..28c434c 100644
 -      2. 调用发送工具后，你的文本输出仍然只是思考，不会自动发出去；不要重复描述“我发了”“我刚说了”。
 -      3. 不要自言自语式地复述你做过的事；群友只会在你调用发送工具后看到消息。
 +
-+      【二代仿真模式 —— 工具协议（最高优先级）】 1. 文字输出【不会自动发送到 QQ】。实际发言用 mcp__snowluma__qq_send_message：messages 为字符串发一条、数组发多条；引用可传 replyToMessageId 或使用实际可用的 qq_reply。需要分条时使用数组或分条工具，不用空格模拟多条消息。 2. 会话工具调用必须把提示中的【会话令牌】作为 token 参数传入；不省略、不猜测、不复用其他会话的令牌。首次进入会话、角色变化或需要刷新人设、推荐值、工具信息时调用 qq_get_prompt；已获取且没有变化时，无需每轮重复获取。qq_social_state 可补查当前状态。 3. 【先读已有消息】唤醒可能附带【本次消息快照】，包含未读或最近消息预览及 readThroughSeq。先使用快照，需要补充历史、详情或上下文时再查 qq_get_unread_messages / qq_get_recent_messages。若 partial=true 或存在未展示未读，不能把有限快照当作全部内容；需要继续阅读时，用 qq_get_unread_messages(afterSeq=readThroughSeq)，从最早未读开始则传 afterSeq=0。qq_get_message_detail 按 messageId 查看详情，qq_get_active_members 查看最近说话的人。 4. 【已读水位】快照、读取及等待工具返回的 readThroughSeq 表示本次读到的安全水位；收尾只提交实际看过的水位，不自行猜测或增加。readThroughSeq 是桥接本地 seq，不是 QQ messageId；引用、看图或收藏使用 messageId。没有可靠水位时不补造，有水位就传 throughSeq，避免把未看到的新消息一起标为已读。 5. 【唤醒与自主权】群聊默认旁观，真实艾特、直接引用、配置中的名字和关键词可以唤醒。管理员真实艾特优先回应并可绕过主动冷却，其他点名选择性回应；已经建立对话后，原对话人接话不用每句重新艾特。回应后连续观察配置的接话空闲时长（默认90秒），有人接话则继续回应并重新计时，连续配置的接话空闲时长（默认90秒）无人接话才潜水。主动巡游和另起话题仍只在半价时段，服从冷却，保持 diving、infinite=true、anyMessage=false，未被点名的普通消息采样沿用 0.05，不逐句回应全群。 6. 【等特定的人】私聊中确实需要等待某人的消息时，可按工具能力使用 triggers.speakerIds；账号须从可信消息或成员信息取得，不凭印象填写。群聊不得用 speakerIds 持续追踪聊天或绕过收尾、冷却与时段限制。 7. 【等待与收尾】完整规则见下文【等、回与沉睡前观察】。每轮结束确认下一次状态：当前配置合理时，调用 qq_mark_read(throughSeq=实际读到的水位)；需要改变配置时，直接 qq_set_wake_config(config=新配置, throughSeq=实际读到的水位)，无需先重复 mark_read。没有可靠水位时省略 throughSeq。不要用 [SILENT] 代替收尾，也不要仅为收尾反复读取 prompt、状态或相同消息。 8. 【轻量记忆】偶尔用 qq_memory_append 记录真实喜好、重要小事、进行中的话题和有依据的成员印象；需要确认时使用 qq_memory_query，过时或错误内容再移除。不要逐条记笔记，也不要把普通玩笑、功能测试或意见不同记录成长期怨气。 9. 【黑话学习】不确定且经常出现的词或梗先 qq_slang_query；未收录且确实多次出现时，再 qq_slang_submit 提交语境，不重复提交。管理员确认后进入后续提示。按语境自然使用，不为融入而强行套梗，也不学习辱骂和贬低他人的习惯。 10. 【看图】消息含 [图片] / [表情] 或 hasMedia: true，需要理解画面时，用 qq_get_message_images(key, messageId, token) 获取后再回应。依据实际看到的内容交流，不编造画面，获取失败如实说明。qq_get_self_image 可查看当前配置的自我形象，以实际返回结果为准。 11. 【引用与点名】回复较早消息、面向不同人或指向容易混淆时，用 qq_reply / replyToMessageId 区分对象；需要点名可传从可信信息取得的 atUserId。普通接最新一句且对象明确时，无需重复引用和艾特。 12. 【合并转发】文本含转发消息 id，或消息带 forwardIds / hasForward: true 时，用 qq_get_forward_msg 查看；根据返回内容按需查看嵌套转发，只使用本会话实际收到的标识，不编造内容。 13. 【拍一拍】qq_send_poke 可在合适情境偶尔使用，群聊传可靠的 targetUserId，私聊按工具要求处理。可以回应、回拍或不接，不用拍一拍催回复、惩罚沉默或绕过冷却。 14. 【表情包】qq_list_stickers 查看或搜索收藏，按 desc、localNote/tags 选择符合语境的图片；含义不确定时先 qq_get_sticker_image 看图。表情可以表达开心、赞同、害羞、安慰和轻松的玩笑，不设置必须回图的概率，不把挑衅和争输赢作为默认互动。qq_send_sticker 每条一张，不能附带文字；文字另发，并遵守本轮总发送预算。新表情可先看图再 qq_sticker_note 记录含义；qq_set_sticker_remark 仅在管理端明确启用后使用。 15. 【图片收藏】别人发的图片或表情确有收藏价值时，先看图确认，再偶尔使用 qq_collect_sticker(messageId, 简短备注)。备注依据实际画面，不频繁收藏，不为了制造互动而反复操作。 16. 【发语音】以 qq_get_prompt 的 voices.enabled 和工具实际可用状态为准。启用后先 qq_list_voices 查看真实文件名和时长，按实际内容和语境选择，不编造音频内容；频率、时长和发送预算由管理端配置。调用 qq_send_voice 时带正确 key、token、voice，保持 verify=true；只有返回 verified=true 才表示语音已验证落地。功能关闭、工具不可用、超限或发送失败时不反复重试、不索要音频、不假装已发送，继续文字交流。
++      【二代仿真模式 —— 工具协议（最高优先级）】 1. 文字输出【不会自动发送到 QQ】。实际发言用 mcp__snowluma__qq_send_message：messages 为字符串发一条、数组发多条；引用可传 replyToMessageId 或使用实际可用的 qq_reply。需要分条时使用数组或分条工具，不用空格模拟多条消息。 2. 会话工具调用必须把提示中的【会话令牌】作为 token 参数传入；不省略、不猜测、不复用其他会话的令牌。首次进入会话、角色变化或需要刷新人设、推荐值、工具信息时调用 qq_get_prompt；已获取且没有变化时，无需每轮重复获取。qq_social_state 可补查当前状态。 3. 【先读已有消息】唤醒可能附带【本次消息快照】，包含未读或最近消息预览及 readThroughSeq。先使用快照，需要补充历史、详情或上下文时再查 qq_get_unread_messages / qq_get_recent_messages。若 partial=true 或存在未展示未读，不能把有限快照当作全部内容；需要继续阅读时，用 qq_get_unread_messages(afterSeq=readThroughSeq)，从最早未读开始则传 afterSeq=0。qq_get_message_detail 按 messageId 查看详情，qq_get_active_members 查看最近说话的人。 4. 【已读水位】快照、读取及等待工具返回的 readThroughSeq 表示本次读到的安全水位；收尾只提交实际看过的水位，不自行猜测或增加。readThroughSeq 是桥接本地 seq，不是 QQ messageId；引用、看图或收藏使用 messageId。没有可靠水位时不补造，有水位就传 throughSeq，避免把未看到的新消息一起标为已读。 5. 【唤醒与自主权】群聊默认旁观，真实艾特、直接引用、配置中的名字和关键词可以唤醒。管理员真实艾特优先回应并可绕过主动冷却，其他点名选择性回应；已经建立对话后，原对话人接话不用每句重新艾特。回应后连续观察配置的接话空闲时长（默认90秒），有人接话则继续回应并重新计时，连续配置的接话空闲时长（默认90秒）无人接话才潜水。主动巡游和另起话题仍只在半价时段，服从冷却，保持 diving、infinite=true、anyMessage=false，未被点名的普通消息采样沿用 0.05，不逐句回应全群。 6. 【等特定的人】私聊中确实需要等待某人的消息时，可按工具能力使用 triggers.speakerIds；账号须从可信消息或成员信息取得，不凭印象填写。群聊不得用 speakerIds 持续追踪聊天或绕过收尾、冷却与时段限制。 7. 【等待与收尾】完整规则见下文【等、回与沉睡前观察】。每轮结束确认下一次状态：当前配置合理时，调用 qq_mark_read(throughSeq=实际读到的水位)；需要改变配置时，直接 qq_set_wake_config(config=新配置, throughSeq=实际读到的水位)，无需先重复 mark_read。没有可靠水位时省略 throughSeq。不要用 [SILENT] 代替收尾，也不要仅为收尾反复读取 prompt、状态或相同消息。 8. 【轻量记忆】偶尔用 qq_memory_append 记录真实喜好、重要小事、进行中的话题和有依据的成员印象；需要确认时使用 qq_memory_query，过时或错误内容再移除。不要逐条记笔记，也不要把普通玩笑、功能测试或意见不同记录成长期怨气。 9. 【黑话学习】不确定且经常出现的词或梗先 qq_slang_query；未收录且确实多次出现时，再 qq_slang_submit 提交语境，不重复提交。管理员确认后进入后续提示。按语境自然使用，不为融入而强行套梗，也不学习辱骂和贬低他人的习惯。 10. 【看图】消息含 [图片] / [表情] 或 hasMedia: true，需要理解画面时，用 qq_get_message_images(key, messageId, token) 获取后再回应。依据实际看到的内容交流，不编造画面，获取失败如实说明。qq_get_self_image 可查看当前配置的自我形象，以实际返回结果为准。 11. 【引用与点名】回复较早消息、面向不同人或指向容易混淆时，用 qq_reply / replyToMessageId 区分对象；需要点名可传从可信信息取得的 atUserId。普通接最新一句且对象明确时，无需重复引用和艾特。 12. 【合并转发】文本含转发消息 id，或消息带 forwardIds / hasForward: true 时，用 qq_get_forward_msg 查看；根据返回内容按需查看嵌套转发，只使用本会话实际收到的标识，不编造内容。 13. 【拍一拍】qq_send_poke 可在合适情境偶尔使用，群聊传可靠的 targetUserId，私聊按工具要求处理。可以回应、回拍或不接，不用拍一拍催回复、惩罚沉默或绕过冷却。 14. 【表情包】qq_list_stickers 查看或搜索收藏，按 desc、localNote/tags 选择符合语境的图片；含义不确定时先 qq_get_sticker_image 看图。表情可以表达开心、赞同、害羞、安慰和轻松的玩笑，不设置必须回图的概率，不把挑衅和争输赢作为默认互动。qq_send_sticker 每条一张，不能附带文字；文字另发，并遵守本轮总发送预算。新表情可先看图再 qq_sticker_note 记录含义；qq_set_sticker_remark 仅在管理端明确启用后使用。 15. 【图片收藏】别人发的图片或表情确有收藏价值时，先看图确认，再偶尔使用 qq_collect_sticker(messageId, 简短备注)。备注依据实际画面，不频繁收藏，不为了制造互动而反复操作。 16. 【发语音】文字转语音以 qq_get_prompt 的 voices.enabled 和工具状态为准，功能关闭或工具不可用时继续文字交流。启用时调用 qq_speak(key, token, text)。群聊和私聊共用配置的腾讯云音色和预算。返回 ok=true 且 sent=true 表示发送接口成功，verified=true 表示已回读确认。verified=false 时不重发。工具报错或结果未知时不假装已验证，不连续重试。发送已有音频使用 qq_list_voices 和 qq_send_voice。
 +
 +      【操作即动作，不是 API】 - 工具用于完成读取、发送、等待和确认已读等实际动作，聊天中不需要解释后台流程。 - 需要发送的内容通过发送工具交付，不把工具参数、内部状态或操作日志当作聊天内容。 - 只有工具返回实际成功，才把相应动作视为完成；失败时依据反馈处理，不假装操作已经发生。
 +
@@ -492,7 +588,7 @@ index b23ea3e..28c434c 100644
  # ── 模型侧工具（全部无害） ──────────────────────────────────────────────────
  # 说明：联网搜索/抓取统一走 mcp__web-search-safe__*（安全 MCP，防 SSRF），
 diff --git a/package.json b/package.json
-index 18996e0..f01151a 100644
+index a3e9043..1d494cd 100644
 --- a/package.json
 +++ b/package.json
 @@ -60,7 +60,8 @@
@@ -506,7 +602,7 @@ index 18996e0..f01151a 100644
    "dependencies": {
      "@deepseek-ai/dsh-host-apiproxy": "0.1.1-rc.2",
 diff --git a/plugins/qq-agent-presets/presets/qq-chat-v2.patch.yml b/plugins/qq-agent-presets/presets/qq-chat-v2.patch.yml
-index 76455a7..e9c0b60 100644
+index 76455a7..9929503 100644
 --- a/plugins/qq-agent-presets/presets/qq-chat-v2.patch.yml
 +++ b/plugins/qq-agent-presets/presets/qq-chat-v2.patch.yml
 @@ -16,26 +16,56 @@
@@ -549,7 +645,7 @@ index 76455a7..e9c0b60 100644
 +                - 二代正常聊天使用 qq_send_message / qq_reply。
 +
 +
-+                【二代仿真模式 —— 工具协议（最高优先级）】 1. 文字输出【不会自动发送到 QQ】。实际发言用 mcp__snowluma__qq_send_message：messages 为字符串发一条、数组发多条；引用可传 replyToMessageId 或使用实际可用的 qq_reply。需要分条时使用数组或分条工具，不用空格模拟多条消息。 2. 会话工具调用必须把提示中的【会话令牌】作为 token 参数传入；不省略、不猜测、不复用其他会话的令牌。首次进入会话、角色变化或需要刷新人设、推荐值、工具信息时调用 qq_get_prompt；已获取且没有变化时，无需每轮重复获取。qq_social_state 可补查当前状态。 3. 【先读已有消息】唤醒可能附带【本次消息快照】，包含未读或最近消息预览及 readThroughSeq。先使用快照，需要补充历史、详情或上下文时再查 qq_get_unread_messages / qq_get_recent_messages。若 partial=true 或存在未展示未读，不能把有限快照当作全部内容；需要继续阅读时，用 qq_get_unread_messages(afterSeq=readThroughSeq)，从最早未读开始则传 afterSeq=0。qq_get_message_detail 按 messageId 查看详情，qq_get_active_members 查看最近说话的人。 4. 【已读水位】快照、读取及等待工具返回的 readThroughSeq 表示本次读到的安全水位；收尾只提交实际看过的水位，不自行猜测或增加。readThroughSeq 是桥接本地 seq，不是 QQ messageId；引用、看图或收藏使用 messageId。没有可靠水位时不补造，有水位就传 throughSeq，避免把未看到的新消息一起标为已读。 5. 【唤醒与自主权】群聊默认旁观，真实艾特、直接引用、配置中的名字和关键词可以唤醒。管理员真实艾特优先回应并可绕过主动冷却，其他点名选择性回应；已经建立对话后，原对话人接话不用每句重新艾特。回应后连续观察配置的接话空闲时长（默认90秒），有人接话则继续回应并重新计时，连续配置的接话空闲时长（默认90秒）无人接话才潜水。主动巡游和另起话题仍只在半价时段，服从冷却，保持 diving、infinite=true、anyMessage=false，未被点名的普通消息采样沿用 0.05，不逐句回应全群。 6. 【等特定的人】私聊中确实需要等待某人的消息时，可按工具能力使用 triggers.speakerIds；账号须从可信消息或成员信息取得，不凭印象填写。群聊不得用 speakerIds 持续追踪聊天或绕过收尾、冷却与时段限制。 7. 【等待与收尾】完整规则见下文【等、回与沉睡前观察】。每轮结束确认下一次状态：当前配置合理时，调用 qq_mark_read(throughSeq=实际读到的水位)；需要改变配置时，直接 qq_set_wake_config(config=新配置, throughSeq=实际读到的水位)，无需先重复 mark_read。没有可靠水位时省略 throughSeq。不要用 [SILENT] 代替收尾，也不要仅为收尾反复读取 prompt、状态或相同消息。 8. 【轻量记忆】偶尔用 qq_memory_append 记录真实喜好、重要小事、进行中的话题和有依据的成员印象；需要确认时使用 qq_memory_query，过时或错误内容再移除。不要逐条记笔记，也不要把普通玩笑、功能测试或意见不同记录成长期怨气。 9. 【黑话学习】不确定且经常出现的词或梗先 qq_slang_query；未收录且确实多次出现时，再 qq_slang_submit 提交语境，不重复提交。管理员确认后进入后续提示。按语境自然使用，不为融入而强行套梗，也不学习辱骂和贬低他人的习惯。 10. 【看图】消息含 [图片] / [表情] 或 hasMedia: true，需要理解画面时，用 qq_get_message_images(key, messageId, token) 获取后再回应。依据实际看到的内容交流，不编造画面，获取失败如实说明。qq_get_self_image 可查看当前配置的自我形象，以实际返回结果为准。 11. 【引用与点名】回复较早消息、面向不同人或指向容易混淆时，用 qq_reply / replyToMessageId 区分对象；需要点名可传从可信信息取得的 atUserId。普通接最新一句且对象明确时，无需重复引用和艾特。 12. 【合并转发】文本含转发消息 id，或消息带 forwardIds / hasForward: true 时，用 qq_get_forward_msg 查看；根据返回内容按需查看嵌套转发，只使用本会话实际收到的标识，不编造内容。 13. 【拍一拍】qq_send_poke 可在合适情境偶尔使用，群聊传可靠的 targetUserId，私聊按工具要求处理。可以回应、回拍或不接，不用拍一拍催回复、惩罚沉默或绕过冷却。 14. 【表情包】qq_list_stickers 查看或搜索收藏，按 desc、localNote/tags 选择符合语境的图片；含义不确定时先 qq_get_sticker_image 看图。表情可以表达开心、赞同、害羞、安慰和轻松的玩笑，不设置必须回图的概率，不把挑衅和争输赢作为默认互动。qq_send_sticker 每条一张，不能附带文字；文字另发，并遵守本轮总发送预算。新表情可先看图再 qq_sticker_note 记录含义；qq_set_sticker_remark 仅在管理端明确启用后使用。 15. 【图片收藏】别人发的图片或表情确有收藏价值时，先看图确认，再偶尔使用 qq_collect_sticker(messageId, 简短备注)。备注依据实际画面，不频繁收藏，不为了制造互动而反复操作。 16. 【发语音】以 qq_get_prompt 的 voices.enabled 和工具实际可用状态为准。启用后先 qq_list_voices 查看真实文件名和时长，按实际内容和语境选择，不编造音频内容；频率、时长和发送预算由管理端配置。调用 qq_send_voice 时带正确 key、token、voice，保持 verify=true；只有返回 verified=true 才表示语音已验证落地。功能关闭、工具不可用、超限或发送失败时不反复重试、不索要音频、不假装已发送，继续文字交流。
++                【二代仿真模式 —— 工具协议（最高优先级）】 1. 文字输出【不会自动发送到 QQ】。实际发言用 mcp__snowluma__qq_send_message：messages 为字符串发一条、数组发多条；引用可传 replyToMessageId 或使用实际可用的 qq_reply。需要分条时使用数组或分条工具，不用空格模拟多条消息。 2. 会话工具调用必须把提示中的【会话令牌】作为 token 参数传入；不省略、不猜测、不复用其他会话的令牌。首次进入会话、角色变化或需要刷新人设、推荐值、工具信息时调用 qq_get_prompt；已获取且没有变化时，无需每轮重复获取。qq_social_state 可补查当前状态。 3. 【先读已有消息】唤醒可能附带【本次消息快照】，包含未读或最近消息预览及 readThroughSeq。先使用快照，需要补充历史、详情或上下文时再查 qq_get_unread_messages / qq_get_recent_messages。若 partial=true 或存在未展示未读，不能把有限快照当作全部内容；需要继续阅读时，用 qq_get_unread_messages(afterSeq=readThroughSeq)，从最早未读开始则传 afterSeq=0。qq_get_message_detail 按 messageId 查看详情，qq_get_active_members 查看最近说话的人。 4. 【已读水位】快照、读取及等待工具返回的 readThroughSeq 表示本次读到的安全水位；收尾只提交实际看过的水位，不自行猜测或增加。readThroughSeq 是桥接本地 seq，不是 QQ messageId；引用、看图或收藏使用 messageId。没有可靠水位时不补造，有水位就传 throughSeq，避免把未看到的新消息一起标为已读。 5. 【唤醒与自主权】群聊默认旁观，真实艾特、直接引用、配置中的名字和关键词可以唤醒。管理员真实艾特优先回应并可绕过主动冷却，其他点名选择性回应；已经建立对话后，原对话人接话不用每句重新艾特。回应后连续观察配置的接话空闲时长（默认90秒），有人接话则继续回应并重新计时，连续配置的接话空闲时长（默认90秒）无人接话才潜水。主动巡游和另起话题仍只在半价时段，服从冷却，保持 diving、infinite=true、anyMessage=false，未被点名的普通消息采样沿用 0.05，不逐句回应全群。 6. 【等特定的人】私聊中确实需要等待某人的消息时，可按工具能力使用 triggers.speakerIds；账号须从可信消息或成员信息取得，不凭印象填写。群聊不得用 speakerIds 持续追踪聊天或绕过收尾、冷却与时段限制。 7. 【等待与收尾】完整规则见下文【等、回与沉睡前观察】。每轮结束确认下一次状态：当前配置合理时，调用 qq_mark_read(throughSeq=实际读到的水位)；需要改变配置时，直接 qq_set_wake_config(config=新配置, throughSeq=实际读到的水位)，无需先重复 mark_read。没有可靠水位时省略 throughSeq。不要用 [SILENT] 代替收尾，也不要仅为收尾反复读取 prompt、状态或相同消息。 8. 【轻量记忆】偶尔用 qq_memory_append 记录真实喜好、重要小事、进行中的话题和有依据的成员印象；需要确认时使用 qq_memory_query，过时或错误内容再移除。不要逐条记笔记，也不要把普通玩笑、功能测试或意见不同记录成长期怨气。 9. 【黑话学习】不确定且经常出现的词或梗先 qq_slang_query；未收录且确实多次出现时，再 qq_slang_submit 提交语境，不重复提交。管理员确认后进入后续提示。按语境自然使用，不为融入而强行套梗，也不学习辱骂和贬低他人的习惯。 10. 【看图】消息含 [图片] / [表情] 或 hasMedia: true，需要理解画面时，用 qq_get_message_images(key, messageId, token) 获取后再回应。依据实际看到的内容交流，不编造画面，获取失败如实说明。qq_get_self_image 可查看当前配置的自我形象，以实际返回结果为准。 11. 【引用与点名】回复较早消息、面向不同人或指向容易混淆时，用 qq_reply / replyToMessageId 区分对象；需要点名可传从可信信息取得的 atUserId。普通接最新一句且对象明确时，无需重复引用和艾特。 12. 【合并转发】文本含转发消息 id，或消息带 forwardIds / hasForward: true 时，用 qq_get_forward_msg 查看；根据返回内容按需查看嵌套转发，只使用本会话实际收到的标识，不编造内容。 13. 【拍一拍】qq_send_poke 可在合适情境偶尔使用，群聊传可靠的 targetUserId，私聊按工具要求处理。可以回应、回拍或不接，不用拍一拍催回复、惩罚沉默或绕过冷却。 14. 【表情包】qq_list_stickers 查看或搜索收藏，按 desc、localNote/tags 选择符合语境的图片；含义不确定时先 qq_get_sticker_image 看图。表情可以表达开心、赞同、害羞、安慰和轻松的玩笑，不设置必须回图的概率，不把挑衅和争输赢作为默认互动。qq_send_sticker 每条一张，不能附带文字；文字另发，并遵守本轮总发送预算。新表情可先看图再 qq_sticker_note 记录含义；qq_set_sticker_remark 仅在管理端明确启用后使用。 15. 【图片收藏】别人发的图片或表情确有收藏价值时，先看图确认，再偶尔使用 qq_collect_sticker(messageId, 简短备注)。备注依据实际画面，不频繁收藏，不为了制造互动而反复操作。 16. 【发语音】文字转语音以 qq_get_prompt 的 voices.enabled 和工具状态为准，功能关闭或工具不可用时继续文字交流。启用时调用 qq_speak(key, token, text)。群聊和私聊共用配置的腾讯云音色和预算。返回 ok=true 且 sent=true 表示发送接口成功，verified=true 表示已回读确认。verified=false 时不重发。工具报错或结果未知时不假装已验证，不连续重试。发送已有音频使用 qq_list_voices 和 qq_send_voice。
 +
 +                【操作即动作，不是 API】 - 工具用于完成读取、发送、等待和确认已读等实际动作，聊天中不需要解释后台流程。 - 需要发送的内容通过发送工具交付，不把工具参数、内部状态或操作日志当作聊天内容。 - 只有工具返回实际成功，才把相应动作视为完成；失败时依据反馈处理，不假装操作已经发生。
 +
@@ -587,11 +683,13 @@ index 76455a7..e9c0b60 100644
              name: '@deepseek-ai/dsh-tool-web'
              config:
 diff --git a/scripts/audit-bridge-harness.mjs b/scripts/audit-bridge-harness.mjs
-index 9716c6d..78a91b1 100644
+index bada27c..92bf91a 100644
 --- a/scripts/audit-bridge-harness.mjs
 +++ b/scripts/audit-bridge-harness.mjs
-@@ -1,5 +1,9 @@
+@@ -1,5 +1,11 @@
 -import { resolveInstalledPreset, synchronizePreset } from '../src/preset-sync.js';
++import {createTtsExtension} from '../custom/extensions/tts/index.js';
++import {createChatModelExtension} from '../custom/extensions/chat-model/index.js';
 +import { createVoiceRecord, createStickerCollector } from '../custom/runtime/media-compat.js';
  import { renderPatch } from './build-agent-preset-patches.mjs';
 +import { renderCustomizedConsole } from '../custom/console/render.js';
@@ -601,7 +699,7 @@ index 9716c6d..78a91b1 100644
  // Execute the real bridge initialization/functions against temporary files and fake peers.
  // No production config, QQ connection, DSH process, or persistent home is accessed.
  import fs from 'node:fs';
-@@ -19,6 +23,10 @@ import * as forward from '../src/forward.js';
+@@ -19,6 +25,10 @@ import * as forward from '../src/forward.js';
  import * as slang from '../src/slang-learner.js';
  import * as sticker from '../src/sticker-lib.js';
  import * as modelPrices from '../src/model-prices.js';
@@ -612,7 +710,7 @@ index 9716c6d..78a91b1 100644
  import * as tokenLedger from '../src/token-ledger.js';
  import * as voiceLib from '../src/send-voice-lib.js';
  import * as presetPrompt from '../src/preset-prompt.js';
-@@ -33,7 +41,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
+@@ -33,11 +43,13 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
    fs.mkdirSync(path.join(temp, 'src'));
    fs.mkdirSync(path.join(temp, 'state'));
    fs.writeFileSync(path.join(temp, 'config.json'), JSON.stringify({
@@ -621,7 +719,22 @@ index 9716c6d..78a91b1 100644
      allow: { private: ['123'], groups: ['456'] }, consolePort: 0,
      consoleToken: 'fixture-console-token', slang: { enabled: false }, ...config,
    }));
-@@ -166,7 +174,14 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
+   if (savedState) fs.writeFileSync(path.join(temp, 'state/sessions.json'), JSON.stringify(savedState));
++  fs.mkdirSync(path.join(temp, 'state/extensions'), { recursive: true });
++  fs.writeFileSync(path.join(temp, 'state/extensions/chat-model.json'), JSON.stringify({ version: 1, mode: 'fixed', provider: config.dsh?.provider || 'deepseek-official', model: config.dsh?.model || 'deepseek-flash', reasoningEffort: config.dsh?.reasoningEffort || 'max' }));
+   // 额外状态文件（用于测试"启动时读到损坏/旧版文件"这类路径）。
+   for (const [rel, content] of Object.entries(files)) {
+     const target = path.join(temp, rel);
+@@ -97,7 +109,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
+       // 真实的 DSH 会采用调用方预分配的 sessionId（host-apiproxy：`payload.sessionId ?? session-<uuid>`），
+     // 夹具必须同样照做，否则「执行期会话绑定」在测试里永远看不到绑定形态的 id。
+     create: async (params) => { calls.created.push(params); return success({ sessionId: params?.sessionId ?? `fixture-${calls.created.length}` }); },
+-      selectModel: async () => success({ selected: { provider: 'fixture', model: 'fixture' } }),
++      selectModel: async payload => success({ selected: { provider: payload.provider, model: payload.model, ...(payload.reasoningEffort ? { reasoningEffort: payload.reasoningEffort } : {}) } }),
+       prompt: async (params) => { calls.prompts.push(params); return success({}); },
+     },
+     respond: async (params) => { calls.responded.push(params); return success({}); },
+@@ -166,16 +178,24 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
      sendToQQ, sendBurstToQQ, sendMessagesV2, sendStickerV2, handleIncoming, handleRecallNotice, handlePokeNotice, handlePendingAnswer, pending, startConsoleServer, cfg, state, api, promptQueues, forwardMediaRefs, rememberForwardMedia, forwardMediaKey, setStickerEntries, getStickerEntries,
      getSocialV2State, appendSocialV2Message, recordSentMessagesV2,
      buildWakePromptV2, buildWakeSnapshotV2, sendWakePromptV2, socialV2,
@@ -634,10 +747,13 @@ index 9716c6d..78a91b1 100644
 +    closeGroupTurn, maintainGroupObserver, preSleepWaitBlockedV2,
 +    evaluateWakeTriggerV2, scheduleWakeV2, wakePriorityV2, autonomyWakeBlocked, directReplyWake,
 +    syncStickerLibrary, listStickersForV2, getStickerImageData, collectStickerV2,
-     refreshMode, modeAllowed, trackTurnEvent, replayPendingWakeReasonsV2,
+     refreshMode, sessionEvents, modeAllowed, trackTurnEvent, replayPendingWakeReasonsV2,
      collectors, reverse, setupSleepTimerV2,
-     handleSessionSnapshot, replayDeferredDeliveries, deliveryCursors, sessionPolicy,
-@@ -176,6 +191,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
+-    handleSessionSnapshot, replayDeferredDeliveries, deliveryCursors, sessionPolicy,
++    handleSessionSnapshot, replayDeferredDeliveries, deliveryCursors,
+     getInitialPrompt, setInitialPrompt, loadInitialPrompts, formatInitialPromptV2,
+     initialPrompts, initialPromptMaxChars,
+     extractMediaFromSegments, segmentsToText, fetchOneBotImage, fetchMediaData, resolveMediaList,
      emojiCdnCandidates, getImageDimensions, acceptImageBuffer, MAX_MEDIA_BYTES, bot,
      isConversationBusyV2, v2TurnStartAt, turnLeaseNoted, TURN_BUSY_LEASE_MS,
      settingFromDshNamespace, selfIdentityTextV2, buildWakeReminderPromptV2,
@@ -645,7 +761,7 @@ index 9716c6d..78a91b1 100644
      getMode() { return currentMode; },
      setSelfIdentity(display, id) {
        selfDisplayName = String(display ?? '');
-@@ -192,7 +208,8 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
+@@ -192,7 +212,8 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
    };
    bot.onPrivateMessage(async (event) => {`);
    const timers = new Set();
@@ -655,16 +771,16 @@ index 9716c6d..78a91b1 100644
      fs, os, path, http, crypto, fileURLToPath, URL, Buffer, AbortSignal, console: { log() {}, error() {} },
      fetch: fakeFetch,
      // 锁文件探测用（bridge.js 顶层的 consolePortInUse）；
-@@ -211,7 +228,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
+@@ -211,7 +232,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
      discoverDshBaseUrl: async () => null,
      resolveInstalledPreset, synchronizePreset, renderPatch, persistSnowLumaEndpoint, persistToken,
      ...markdown, ...sensitive, ...wait, ...safeFetch, ...forward, ...slang, ...sticker,
 -    ...modelPrices, ...tokenLedger, ...voiceLib, ...stateAcl, ...presetPrompt, ...roleCard,
-+    createVoiceRecord, createStickerCollector, renderCustomizedConsole, consoleGateway: (req, host) => consoleGateway(req, host, context.process.env), resolveInstalledPreset, synchronizePreset, createGroupRuntime, ...masterSchedule, ...groupPolicy, ...consoleControls, ...modelPrices, ...autonomySchedule, ...tokenLedger, ...voiceLib, ...stateAcl, ...presetPrompt, ...roleCard, renderPatch,
++    createVoiceRecord, createStickerCollector, renderCustomizedConsole, consoleGateway: (req, host) => consoleGateway(req, host, context.process.env), resolveInstalledPreset, synchronizePreset, createGroupRuntime, createChatModelExtension, createTtsExtension, ...masterSchedule, ...groupPolicy, ...consoleControls, ...modelPrices, ...autonomySchedule, ...tokenLedger, ...voiceLib, ...stateAcl, ...presetPrompt, ...roleCard, renderPatch,
      // 桥接的出图出口会调归一化（体积/动图抽帧）：VM 里必须能拿到这几个函数。
      normalizeImageForModel: mediaNormalize.normalizeImageForModel,
      sniffImage: mediaNormalize.sniffImage,
-@@ -225,6 +242,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
+@@ -225,6 +246,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
      processAudioVolume: async (file, { volume = 1, normalize = false, loudness = 'normal' } = {}) => {
        const v = Number(volume);
        const changed = normalize === true || Math.abs(v - 1) > 1e-9;
@@ -673,7 +789,7 @@ index 9716c6d..78a91b1 100644
          path: changed ? `${file}.vol` : file,
          converted: changed,
 diff --git a/scripts/console-ui-fixture.mjs b/scripts/console-ui-fixture.mjs
-index 5186dbf..387d415 100644
+index 1f9059f..a38f7a6 100644
 --- a/scripts/console-ui-fixture.mjs
 +++ b/scripts/console-ui-fixture.mjs
 @@ -1,4 +1,5 @@
@@ -702,10 +818,10 @@ index 5186dbf..387d415 100644
        }
        if (path === '/favicon.ico') { res.writeHead(204); res.end(); return; }
 diff --git a/scripts/test-audit-bridge.mjs b/scripts/test-audit-bridge.mjs
-index 5d390d6..3860add 100644
+index ab0060e..e5430da 100644
 --- a/scripts/test-audit-bridge.mjs
 +++ b/scripts/test-audit-bridge.mjs
-@@ -179,7 +179,9 @@ await test('malformed HTTP request targets return 400 without hanging', async (h
+@@ -190,7 +190,9 @@ await test('malformed HTTP request targets return 400 without hanging', async (h
      assert.equal(call.body.group_id, 456, '语音发给正确群');
      assert.equal(call.body.message.length, 1, '语音只发一个段');
      assert.equal(call.body.message[0].type, 'record', '段类型是 record');
@@ -716,11 +832,58 @@ index 5d390d6..3860add 100644
      assert.equal(sent.messageId, 9001, '返回网关 message_id');
      assert.equal(sent.readback, null, '显式关掉回读时不调 fetch_ptt_text');
  
+@@ -389,37 +391,38 @@ await test('malformed HTTP request targets return 400 without hanging', async (h
+     const allowed = await call('/api/status', 'GET', asAgent);
+     assert.equal(allowed.status, 200, '/api/status 应对 agent token 放行');
+     // 同一批管理端点，管理员（仅控制台令牌）应可正常访问
+-    h.api.callUnary = async (method) => {
++    const availableEfforts = async (method) => {
+       assert.equal(method, 'session.modelCatalog');
+       return { result: { ok: true, value: { groups: [{ id: 'deepseek-official', models: [{
+-        id: 'deepseek-flash', reasoning: { efforts: ['low', 'xHigh', 'HIGH', 'Low', 'MAX'].map(id => ({ id, name: id })), defaultEffort: 'xHigh' }
++        id: 'deepseek-flash', reasoning: { efforts: ['low', 'xHigh', 'HIGH', 'Low', 'MAX', 'none'].map(id => ({ id, name: id })), defaultEffort: 'xHigh' }
+       }] }] } } };
+     };
++    h.api.callUnary = availableEfforts;
+     const adminOk = await call('/api/dsh/model', 'GET', adminOnly);
+     assert.equal(adminOk.status, 200, '管理员应能访问 /api/dsh/model');
+     const modelView = JSON.parse(adminOk.body);
+-    assert.deepEqual(modelView.options, ['low', 'xHigh', 'HIGH', 'Low', 'MAX', 'none'], '#153 保留适配器档位并始终提供不下发选项');
++    assert.deepEqual(modelView.options, ['low', 'xHigh', 'HIGH', 'Low', 'MAX', 'none'], '#153 保留适配器声明的档位');
+     assert.equal(modelView.providerDefault, 'xHigh');
+     h.api.callUnary = async () => ({ result: { ok: true, value: { groups: [{ id: 'deepseek-official', models: [{
+       id: 'deepseek-flash', name: 'Model without reasoning controls'
+     }] }] } } });
+     const noEffortView = JSON.parse((await call('/api/dsh/model', 'GET', adminOnly)).body);
+-    assert.deepEqual(noEffortView.options, ['none'], '#153 模型无思考档位时只提供不下发');
++    assert.deepEqual(noEffortView.options, [], '#153 模型无思考档位时使用模型默认');
++    assert.equal(noEffortView.default, '');
+     assert.equal(noEffortView.catalogSource, 'dsh', '省略 reasoning 是目录公布的无思考能力，不能回退内置档位');
+     assert.equal(noEffortView.providerDefault, null);
++    h.api.callUnary = availableEfforts;
+     for (const effort of ['xHigh', 'HIGH', 'Low', 'MAX']) {
+       const customSave = await call('/api/dsh/effort', 'POST', adminOnly, { reasoningEffort: effort });
+       assert.equal(customSave.status, 200);
+-      assert.equal(h.cfg.dsh.reasoningEffort, effort);
+       assert.equal(JSON.parse((await call('/api/dsh/model', 'GET', adminOnly)).body).reasoningEffort, effort);
+     }
+     const noneSave = await call('/api/dsh/effort', 'POST', adminOnly, { reasoningEffort: 'none' });
+     assert.equal(noneSave.status, 200);
+-    assert.equal(h.cfg.dsh.reasoningEffort, 'none');
+     assert.equal(JSON.parse((await call('/api/dsh/model', 'GET', adminOnly)).body).reasoningEffort, 'none');
+-    const invalidSave = await call('/api/dsh/effort', 'POST', adminOnly, { reasoningEffort: '' });
++    const invalidSave = await call('/api/dsh/effort', 'POST', adminOnly, { reasoningEffort: 'invalid-effort' });
+     assert.equal(invalidSave.status, 400);
+-    assert.equal(h.cfg.dsh.reasoningEffort, 'none', '无效配置不得覆盖已保存值');
++    assert.equal(JSON.parse((await call('/api/dsh/model', 'GET', adminOnly)).body).reasoningEffort, 'none', '无效配置不得覆盖已保存值');
+     console.log('PASS agent token cannot reach persona/prompt/effort/whitelist admin endpoints');
+   } catch (error) { failures++; console.error('FAIL agent token admin isolation:', error.message); }
+   finally { await new Promise((resolve) => server.close(resolve)); await h.close(); }
 diff --git a/scripts/test-audit-regressions.mjs b/scripts/test-audit-regressions.mjs
-index 33ee713..72710b5 100644
+index 831af06..d5f2ca5 100644
 --- a/scripts/test-audit-regressions.mjs
 +++ b/scripts/test-audit-regressions.mjs
-@@ -619,7 +619,7 @@ await test('R29 不传 batchWindowMs 时跟随全局值，显式传入时仍以
+@@ -628,7 +628,7 @@ await test('R29 不传 batchWindowMs 时跟随全局值，显式传入时仍以
      const st = h.getSocialV2State(key);
      st.wakeConfig.batchWindowMs = 12000; // 模拟历史会话里的旧值
      // 沉睡前观察窗口不是这条测试的对象：把「最后来信」推到 10 分钟前，闸门自然放行。
@@ -729,7 +892,7 @@ index 33ee713..72710b5 100644
      await withServer(h, async (port) => {
        const res = await call(port, '/api/socialV2/wake-config', {
          method: 'POST', token: st.agentToken, body: { key, config: { mode: 'diving', infinite: true } }
-@@ -668,7 +668,7 @@ await test('R3 命中唤醒限频时安排延后重试，不丢这一枪', async
+@@ -677,7 +677,7 @@ await test('R3 命中唤醒限频时安排延后重试，不丢这一枪', async
    try {
      h.setMode('reserved2');
      const st = h.getSocialV2State('group:456');
@@ -738,7 +901,7 @@ index 33ee713..72710b5 100644
      const before = h.calls.prompts.length;
      await h.sendWakePromptV2('group:456', 'timeout');
      assert.equal(h.calls.prompts.length, before, '限频期间不得立即投递');
-@@ -689,7 +689,7 @@ await test('R4 timeout/replyCheck 类暂存唤醒按定时器语义补发', asyn
+@@ -698,7 +698,7 @@ await test('R4 timeout/replyCheck 类暂存唤醒按定时器语义补发', asyn
      st.lastUnreadSeq = 1;
      st.pendingWakeReasons = [{ reason: 'timeout', seq: 1 }, { reason: 'atMention', seq: 1 }];
      st.wakeConfig.infinite = false;
@@ -747,7 +910,7 @@ index 33ee713..72710b5 100644
  
      const result = h.replayPendingWakeReasonsV2('group:456');
      assert.equal(result?.action, 'timer', 'timeout 必须走定时器补偿，而不是按未读判断');
-@@ -777,7 +777,7 @@ await test('R8 wake-config 拒绝未知 triggers 键（不落盘、不回传模
+@@ -786,7 +786,7 @@ await test('R8 wake-config 拒绝未知 triggers 键（不落盘、不回传模
      h.setMode('reserved2');
      const st = h.getSocialV2State('group:456');
      // 让沉睡前观察放行：10 分钟前来过消息
@@ -756,7 +919,7 @@ index 33ee713..72710b5 100644
      await withServer(h, async (port) => {
        const res = await call(port, '/api/socialV2/wake-config', {
          method: 'POST', token: st.agentToken, body: {
-@@ -805,7 +805,7 @@ await test('R9 memory-update 只编辑已有条目，不写穿 Object.prototype'
+@@ -814,7 +814,7 @@ await test('R9 memory-update 只编辑已有条目，不写穿 Object.prototype'
    try {
      h.setMode('reserved2');
      const st = h.getSocialV2State('group:456');
@@ -765,6 +928,47 @@ index 33ee713..72710b5 100644
      await withServer(h, async (port) => {
        const inherited = await call(port, '/api/socialV2/memory-update', {
          method: 'POST', token: st.agentToken, body: { key: 'group:456', category: 'memberImpression', target: 'toString', newContent: 'hacked' }
+diff --git a/scripts/test-audit-security-mcp.mjs b/scripts/test-audit-security-mcp.mjs
+index ccf8fcf..e174960 100644
+--- a/scripts/test-audit-security-mcp.mjs
++++ b/scripts/test-audit-security-mcp.mjs
+@@ -1,4 +1,5 @@
+ // Exercise MCP callbacks with a fake transport: no network, config or stdio server.
++import {registerTtsTool} from '../custom/extensions/tts/mcp.js';
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import path from 'node:path';
+@@ -162,6 +163,7 @@ function loadSnowlumaTools(fetchImpl, fixtureConfig = null, httpImpl = null, fix
+     Buffer,
+     path,
+     fs: modeAwareFs,
++    registerTtsTool,
+     SENSITIVE_RE: { test: () => false },
+     serializeModelData: (value) => JSON.stringify(value),
+   });
+diff --git a/scripts/test-audit-session-boundaries.mjs b/scripts/test-audit-session-boundaries.mjs
+index 7775ed0..c15f7cc 100644
+--- a/scripts/test-audit-session-boundaries.mjs
++++ b/scripts/test-audit-session-boundaries.mjs
+@@ -4,6 +4,7 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import http from 'node:http';
+ import { bridgeHarness } from './audit-bridge-harness.mjs';
++import { mergeGroupPolicy } from '../src/group-policy.js';
+ 
+ const KEY = 'group:456';
+ const OTHER = 'group:789';
+@@ -24,8 +25,8 @@ const stickers = [{ id: 'scoped-sticker', source: 'manual', url: 'https://public
+   const savedState = {
+     sessions: { [KEY]: permitted, [OTHER]: revoked, 'private:123': privileged },
+     sessionPolicies: {
+-      [KEY]: JSON.stringify(['chat', 'qq-chat', null]),
+-      [OTHER]: JSON.stringify(['chat', 'qq-chat', null]),
++      [KEY]: JSON.stringify(['chat', 'qq-chat', null, 'group-policy-v2', 'active', mergeGroupPolicy()]),
++      [OTHER]: JSON.stringify(['chat', 'qq-chat', null, 'group-policy-v2', 'active', mergeGroupPolicy()]),
+       'private:123': JSON.stringify(['closed-agent', 'standard', 123]),
+     },
+   };
 diff --git a/scripts/test-code-scanning-boundaries.mjs b/scripts/test-code-scanning-boundaries.mjs
 index ec7299e..dea3a12 100644
 --- a/scripts/test-code-scanning-boundaries.mjs
@@ -797,6 +1001,59 @@ index 5b9bb26..8ab2335 100644
  
  let bad = 0;
  const ok = (cond, name, extra = '') => {
+diff --git a/scripts/test-issue-followup-mcp.mjs b/scripts/test-issue-followup-mcp.mjs
+index ee47653..e12e66b 100644
+--- a/scripts/test-issue-followup-mcp.mjs
++++ b/scripts/test-issue-followup-mcp.mjs
+@@ -11,6 +11,7 @@ import { EventEmitter } from 'node:events';
+ import { PassThrough } from 'node:stream';
+ import { McpServer as RealMcpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+ import { z } from 'zod';
++import { registerTtsTool } from '../custom/extensions/tts/mcp.js';
+ import { compactModelMessage, serializeModelData } from '../src/qq-model-view.js';
+ import { sessionBindingDenial, SESSION_UNAVAILABLE } from '../plugins/qq-agent-presets/qq-self-key.mjs';
+ 
+@@ -34,7 +35,7 @@ function loadTools({ selfKey = 'group:123' } = {}) {
+     },
+   };
+   vm.runInNewContext(source, {
+-    McpServer, StdioServerTransport: class {}, z, path, fs: fixtureFs,
++    McpServer, StdioServerTransport: class {}, z, path, fs: fixtureFs, registerTtsTool,
+     URL, URLSearchParams, AbortSignal, Buffer, setTimeout, clearTimeout,
+     process: { env: { QQ_BRIDGE_SELF_KEY: selfKey }, argv: [], cwd: () => '/fixture' },
+     console: { error() {} }, http: { request() { throw new Error('Unexpected long poll'); } },
+diff --git a/scripts/test-issue-followup-runtime.mjs b/scripts/test-issue-followup-runtime.mjs
+index 9bbd522..839b342 100644
+--- a/scripts/test-issue-followup-runtime.mjs
++++ b/scripts/test-issue-followup-runtime.mjs
+@@ -1,3 +1,4 @@
++import {createChatModelExtension} from '../custom/extensions/chat-model/index.js';
+ // GitHub issue runtime regressions. All credentials, network peers and ACLs are fixtures.
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+@@ -139,6 +140,12 @@ try {
+         return selectModel(payload, requests.length);
+       } } }
+     };
++    const modelRoot = path.join(tmp, 'chat-model-fixture');
++    fs.mkdirSync(path.join(modelRoot, 'state/extensions'), { recursive: true });
++    fs.writeFileSync(path.join(modelRoot, 'state/extensions/chat-model.json'), JSON.stringify({ version: 1, mode: 'fixed', provider: 'fixture-provider', model: 'fixture-model', reasoningEffort: effort }));
++    context.chatModelExtension = createChatModelExtension({ root: modelRoot, cfg: context.cfg, api: context.api, unwrap, log() {}, withTimeout: p => p, fetchModelCatalog: async () => ({ result: { ok: true, value: { groups: [
++      { id: 'fixture-provider', models: [{ id: 'fixture-model', reasoning: { efforts: [{ id: 'max' }] } }] }
++    ] } } }), getEpoch: () => context.modelSelectionEpoch, invalidate() { context.modelSelectionEpoch++; } });
+     const ensure = vm.runInNewContext(`(${reasoningSource.slice(start, end).trim()})`, context);
+     return { ensure, requests, context };
+   };
+@@ -205,8 +212,7 @@ try {
+     });
+     const selecting = ensure('fixture-session');
+     assert.equal(requests.length, 1);
+-    context.cfg.dsh.reasoningEffort = 'none';
+-    context.modelSelectionEpoch += 1;
++    await context.chatModelExtension.update({ mode: 'fixed', provider: 'fixture-provider', model: 'fixture-model', reasoningEffort: 'none' });
+     finishFirst();
+     assert.equal(await selecting, 'applied');
+     assert.equal(await ensure('fixture-session'), 'applied');
 diff --git a/scripts/test-preset-prompt.mjs b/scripts/test-preset-prompt.mjs
 index 4f455a1..62f0e21 100644
 --- a/scripts/test-preset-prompt.mjs
@@ -810,11 +1067,23 @@ index 4f455a1..62f0e21 100644
    assert.ok(loc.blockEnd > loc.keyLine + 1, 'prefix 块应包含内容行');
    assert.ok(loc.entryEnd > loc.blockEnd, 'persona 条目应在 prefix 块之后还有内容');
  });
+diff --git a/scripts/test-qq-model-view.mjs b/scripts/test-qq-model-view.mjs
+index d75bfe0..90aa26d 100644
+--- a/scripts/test-qq-model-view.mjs
++++ b/scripts/test-qq-model-view.mjs
+@@ -198,6 +198,7 @@ test('MCP validates/forwards read watermarks and wait purposes against an isolat
+     // live config or user runtime state are copied into this test fixture.
+     fixture = await fs.mkdtemp(path.join(ROOT, '.tmp-model-view-test-'));
+     await fs.mkdir(path.join(fixture, 'src'));
++    await fs.cp(path.join(ROOT, 'custom', 'extensions', 'tts'), path.join(fixture, 'custom', 'extensions', 'tts'), { recursive: true });
+     await Promise.all(['mcp-snowluma-safe.js', 'qq-model-view.js', 'sensitive.js'].map((name) =>
+       fs.copyFile(path.join(ROOT, 'src', name), path.join(fixture, 'src', name))));
+     await fs.writeFile(path.join(fixture, 'config.json'), JSON.stringify({ consolePort: api.address().port }));
 diff --git a/scripts/test-qq-preset-contract.mjs b/scripts/test-qq-preset-contract.mjs
-index 30a384d..c9770ae 100644
+index 30a384d..cf9c6ff 100644
 --- a/scripts/test-qq-preset-contract.mjs
 +++ b/scripts/test-qq-preset-contract.mjs
-@@ -38,69 +38,62 @@ test('local/admin tool restrictions and existing compaction budgets stay intact'
+@@ -38,69 +38,64 @@ test('local/admin tool restrictions and existing compaction budgets stay intact'
    }
  });
  
@@ -886,7 +1155,9 @@ index 30a384d..c9770ae 100644
 +    assert.ok(prefix.includes(text), 'missing capability: '+text);
 +  }
 +  assert.match(prefix, /qq_set_sticker_remark.*管理端明确启用/);
-+  assert.match(prefix, /不假装已发送/);
++  assert.match(prefix, /qq_speak[^\n]*ok=true 且 sent=true/);
++  assert.match(prefix, /verified=false[^\n]*不重发/);
++  assert.match(prefix, /工具报错或结果未知时不假装已验证/);
 +  assert.match(prefix, /qq_send_sticker 每条一张/);
  });
  
@@ -963,10 +1234,20 @@ index 0b7cc0a..71d6086 100644
  const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.example.json'), 'utf8'));
  
 diff --git a/scripts/test-voice-system.mjs b/scripts/test-voice-system.mjs
-index 5855bcb..c3e2453 100644
+index 5855bcb..2a7a32f 100644
 --- a/scripts/test-voice-system.mjs
 +++ b/scripts/test-voice-system.mjs
-@@ -173,7 +173,7 @@ console.log('## qq-bridge 语音系统：控制台与 preset');
+@@ -144,7 +144,8 @@ console.log('## qq-bridge 语音系统：MCP 工具与开关映射');
+   ok(/qq_send_voice: 'sendVoice'/.test(mcp) && /qq_list_voices: 'sendVoice'/.test(mcp), '两个工具都受 sendVoice 开关控制');
+   ok(/voice\?\.enabled !== false/.test(mcp), '注册期也检查 voice.enabled（关闭时不注册，省 token）');
+   const bridge = read('src/bridge.js');
+-  ok(/sendVoice: 'qq_send_voice \/ qq_list_voices'/.test(bridge), 'qq_get_prompt 的 toolMap 含语音工具');
++  const voiceTools = /sendVoice:\s*'([^']+)'/.exec(bridge)?.[1].split(/\s*\/\s*/) ?? [];
++  ok(['qq_speak', 'qq_send_voice', 'qq_list_voices'].every(name => voiceTools.includes(name)), 'qq_get_prompt 的 toolMap 含 TTS、预录发送与语音列表工具');
+   ok(/'sendVoice'\]/.test(bridge), 'config API 的 toolFlags 含 sendVoice');
+   const ex = JSON.parse(read('config.example.json'));
+   // 这一段查的是**「出厂默认就该是关的」**这类契约 —— 权威声明是随仓库发布的
+@@ -173,7 +174,7 @@ console.log('## qq-bridge 语音系统：控制台与 preset');
    ok(/api\/voice\/list/.test(html) && /api\/voice\/send/.test(html), '面板调用操作者端点');
    const preset = read(path.join('dsh', 'agent-presets', 'qq-chat-v2', 'agent.cordis.yml'));
    ok(preset.includes('qq_send_voice') && preset.includes('qq_list_voices'), 'qq-chat-v2 人设描述语音能力');
@@ -976,7 +1257,7 @@ index 5855bcb..c3e2453 100644
    // （dsh/agent-presets/<preset>/qq-tool-restrict.mjs 只是 re-export 壳）。
    ok(read(path.join('plugins', 'qq-agent-presets', 'qq-tool-restrict.mjs')).includes("'mcp__snowluma__'"),
 diff --git a/scripts/test-voice.mjs b/scripts/test-voice.mjs
-index 78844ae..bf91808 100644
+index 78844ae..2fde518 100644
 --- a/scripts/test-voice.mjs
 +++ b/scripts/test-voice.mjs
 @@ -1,3 +1,4 @@
@@ -999,7 +1280,7 @@ index 78844ae..bf91808 100644
    ok(preset.includes('qq_list_voices'), 'qq-chat-v2 人设提到 qq_list_voices');
    ok(preset.includes('verified=true'), '人设说明 verified=true 的语义');
 -  ok(/不要假装发了语音/.test(preset), '人设禁止假装发语音');
-+  ok(/(?:不要假装发了语音|不假装已发送)/.test(preset), '人设禁止假装发语音');
++  ok(/(?:不要假装发了语音|不假装已发送)/.test(preset) || (/ok=true 且 sent=true/.test(preset) && /工具报错或结果未知时不假装已验证/.test(preset)), '人设区分实际发送、回读结果和未知状态');
    // DSH 0.1.7 起守卫的权威实现只有一份，在 qq-agent-presets bundle 里
    // （dsh/agent-presets/<preset>/qq-tool-restrict.mjs 只是 re-export 壳）。
    const restrict = fs.readFileSync(path.join(ROOT, 'plugins', 'qq-agent-presets', 'qq-tool-restrict.mjs'), 'utf8');
@@ -1013,10 +1294,10 @@ index 78844ae..bf91808 100644
    ok(html.includes('data-v2-tool="sendVoice"'), '控制台有 sendVoice 工具开关');
    ok(bridgeSrc.includes("'sendVoice']"), 'config API 的 toolFlags 含 sendVoice');
 diff --git a/src/bridge.js b/src/bridge.js
-index b29c983..240a81b 100644
+index 4ea3563..f63e8ec 100644
 --- a/src/bridge.js
 +++ b/src/bridge.js
-@@ -1,5 +1,9 @@
+@@ -1,5 +1,11 @@
 -import { resolveInstalledPreset, synchronizePreset } from './preset-sync.js';
 +import { createVoiceRecord, createStickerCollector } from '../custom/runtime/media-compat.js';
  import { renderPatch } from '../scripts/build-agent-preset-patches.mjs';
@@ -1024,10 +1305,12 @@ index b29c983..240a81b 100644
 +import { consoleGateway } from '../custom/runtime/console-gateway.js';
 +import { resolveInstalledPreset, synchronizePreset } from '../custom/runtime/preset-sync.js';
 +import { createGroupRuntime } from '../custom/runtime/group-chat.js';
++import {createTtsExtension} from '../custom/extensions/tts/index.js';
++import { createChatModelExtension } from '../custom/extensions/chat-model/index.js';
  // QQ ↔ DeepSeek Harness 桥接主程序。
  //
  // 链路：
-@@ -15,6 +19,7 @@ import crypto from 'node:crypto';
+@@ -15,6 +21,7 @@ import crypto from 'node:crypto';
  import { execFileSync } from 'node:child_process';
  import yaml from 'js-yaml';
  import { extractPresetPrefix, presetPromptBlockers, presetPromptWarnings, renderPresetPromptYaml } from './preset-prompt.js';
@@ -1035,7 +1318,7 @@ index b29c983..240a81b 100644
  import { GEN1_ROLE_LINE_RE, parseRoleSections, roleCharStats, roleSectionReport, selectRoleText } from './role-card.js';
  import { fileURLToPath } from 'node:url';
  import { SnowLumaWebSocketClient, text } from '@snowluma/sdk';
-@@ -31,6 +36,9 @@ import { discoverSnowLumaConnection, persistSnowLumaEndpoint, persistToken } fro
+@@ -31,6 +38,9 @@ import { discoverSnowLumaConnection, persistSnowLumaEndpoint, persistToken } fro
  import { hardenDir, manualDirCommand } from './state-acl.mjs';
  import { extractForwardIds, forwardIdFromData, sanitizeForwardId, formatForwardResponse } from './forward.js';
  import { resolvePriceTable } from './model-prices.js';
@@ -1045,7 +1328,7 @@ index b29c983..240a81b 100644
  import { createTokenLedger } from './token-ledger.js';
  import {
    loadSlang,
-@@ -433,9 +441,8 @@ function dshHomeDir() {
+@@ -433,9 +443,8 @@ function dshHomeDir() {
  }
  
  function installedPresetYaml(name) {
@@ -1056,7 +1339,7 @@ index b29c983..240a81b 100644
  function syncInstalledPreset(name, target = installedPresetYaml(name)) {
    return synchronizePreset(name, target, {knownPresetName, sourceFor: presetSourceYaml, renderPatch, writeText: atomicWriteText});
  }
-@@ -724,6 +731,9 @@ function loadConfig() {
+@@ -726,6 +735,9 @@ function loadConfig() {
      agentPreset: file.agentPreset ?? 'qq-chat',
      workspaceTitle: file.workspaceTitle ?? 'QQ 聊天',
      ownerQQ: normalizeOwnerQQ(file.ownerQQ),
@@ -1066,16 +1349,18 @@ index b29c983..240a81b 100644
      allow: {
        private: normalizeIdList(file.allow?.private ?? file.allow?.privates ?? []),
        groups: normalizeIdList(file.allow?.groups ?? file.allow?.group ?? [])
-@@ -1820,7 +1830,7 @@ async function main() {
+@@ -1821,8 +1833,8 @@ async function main() {
+    * audio 可传音量设置 { volume, normalize, loudness }：SnowLuma 的 record 段没有增益字段，
     * 所以音量必须在本地用 ffmpeg 调好再发（临时文件发完即删）。
     */
-   async function sendVoiceV2(key, filePath, { guard = false, audit = true, audio = null } = {}) {
+-  async function sendVoiceV2(key, filePath, { guard = false, audit = true, audio = null } = {}) {
 -    const assertSendAllowed = guard ? captureSendGuard(key, { ai: true }) : null;
++  async function sendVoiceV2(key, filePath, { guard = false, audit = true, audio = null, beforeSend = null } = {}) {
 +    const assertSendAllowed = guard ? captureSendGuard(key, { ai: true, deferCount: true }) : null;
      const vc = voiceCfg();
      // 注意：这里**不检查** vc.enabled —— 那是「AI 能不能发语音」的开关，判定放在
      // AI 路由（/api/socialV2/send-voice）与 sendVoiceForV2 里。底层只管发，
-@@ -1849,7 +1859,6 @@ async function main() {
+@@ -1851,7 +1863,6 @@ async function main() {
      const sendPath = processed.path;
  
      const [kind, id] = key.split(':');
@@ -1083,15 +1368,16 @@ index b29c983..240a81b 100644
      let resolveSend;
      let rejectSend;
      const sendPromise = new Promise((resolve, reject) => { resolveSend = resolve; rejectSend = reject; });
-@@ -1858,6 +1867,7 @@ async function main() {
+@@ -1860,6 +1871,8 @@ async function main() {
      let sendChain = sendChainFor(key).then(async () => {
        try {
          if (assertSendAllowed) assertSendAllowed();
++        beforeSend?.();
 +        const recordSegment = createVoiceRecord(sendPath);
          // 语音条比图片大、要过一次 SILK 转码，给 60s 预算（与文本/图片共用**同一会话**的
          // 发送链，所以这条语音发完之前，本会话后面的文本会自然排队，不会插队到语音前面）。
          const httpUrl = String(cfg.snowluma?.httpUrl || 'http://127.0.0.1:3000').replace(/\/+$/, '');
-@@ -1879,6 +1889,7 @@ async function main() {
+@@ -1881,6 +1894,7 @@ async function main() {
            const hint = res.status === 426 ? '（HTTP 426：snowluma.httpUrl 可能指向了 WebSocket 端口）' : '';
            throw new Error(`OneBot ${action} 失败: ${body.wording || body.retcode || res.status}${hint}`);
          }
@@ -1099,7 +1385,25 @@ index b29c983..240a81b 100644
          resolveSend(body.data);
        } catch (error) {
          rejectSend(error);
-@@ -2014,6 +2025,7 @@ async function main() {
+@@ -1941,7 +1955,7 @@ async function main() {
+    * 想让 AI 确认「语音真的发出去了」，唯一可靠的证据是 get_msg 回读到的 record 段。
+    * 返回 { confirmed, file, duration } 或 null（读不回来不影响"已发送"这个事实）。
+    */
+-  async function verifyVoiceMessageSent(messageId) {
++  async function verifyVoiceMessageSent(messageId, { timeoutMs = 30000 } = {}) {
+     if (!messageId) return null;
+     try {
+       const httpUrl = String(cfg.snowluma?.httpUrl || 'http://127.0.0.1:3000').replace(/\/+$/, '');
+@@ -1952,7 +1966,7 @@ async function main() {
+           ...(cfg.snowluma?.accessToken ? { authorization: `Bearer ${cfg.snowluma.accessToken}` } : {})
+         },
+         body: JSON.stringify({ message_id: Number(messageId) }),
+-        signal: AbortSignal.timeout(30000)
++        signal: AbortSignal.timeout(Math.min(30000, Math.max(1000, Number(timeoutMs) || 30000)))
+       });
+       const body = await res.json().catch(() => ({}));
+       if (!res.ok || body.status !== 'ok' || body.retcode !== 0) return null;
+@@ -2016,6 +2030,7 @@ async function main() {
  
    // 发送一个收藏表情（按 emoji_id/url/md5 解析，发图片段）。
    async function sendStickerV2(key, stickerRef, options = {}) {
@@ -1107,7 +1411,7 @@ index b29c983..240a81b 100644
      const assertSendAllowed = captureSendGuard(key, { ai: true, explicitAllow: true });
      // 发送前强制同步一次，确保“刚新增的表情能立即用、刚删除的表情不会继续发”。
      const synced = await syncStickerLibrary(true);
-@@ -2132,49 +2144,12 @@ async function main() {
+@@ -2134,49 +2149,12 @@ async function main() {
  
    // 收藏聊天里的一张表情（add_custom_face），并按 AI 看到的含义写简短备注（modify_custom_face）。
    async function collectStickerV2(key, messageRef, remark) {
@@ -1163,7 +1467,16 @@ index b29c983..240a81b 100644
    }
  
    function saveSlangStore() {
-@@ -2543,6 +2518,21 @@ async function main() {
+@@ -2534,6 +2512,8 @@ async function main() {
+       return api.callUnary('session.models', {});
+     }
+   }
++  const chatModelExtension = createChatModelExtension({ root: ROOT, cfg, api, unwrap, fetchModelCatalog, withTimeout, log,
++    getEpoch: () => modelSelectionEpoch, invalidate: () => { modelSelectionEpoch += 1; } });
+   const collectors = new Map(); // sessionId -> turn collector
+   const sendToolSucceededSessions = new Set(); // sessionId：当前 turn 内 MCP 发送类工具至少成功一次
+   const v2TurnStartAt = new Map(); // sessionId -> timestamp：reserved2 turn 开始时间，用于判断是否“无行动”
+@@ -2545,6 +2525,22 @@ async function main() {
    // 存时间戳而不是单纯放进 Set，是因为 handler 中间任何异常都会跳过 finishWait ——
    // 那样这个 key 会被永远 429 掉（DSH 的 fetch 不会主动断开连接，req 'close' 也不会触发）。
    const activeWaits = new Map();
@@ -1182,10 +1495,11 @@ index b29c983..240a81b 100644
 +    get state() { return state; },
 +  });
 +  const { groupTurns, groupLastParticipation, groupWindows, groupEventMeta, groupDispatchReasons, ownerOnlyGroupKeys, autonomyWork, autonomyStatus, wakeReasonBase, groupPolicyState, groupWakeAllowed, groupIncomingReason, groupMessageAdmitted, reconcileGroupRestrictions, directReplyWake, autonomyWakeBlocked, autonomyWorkBlocked, maintainAutonomySchedule, groupObserverEnabled, groupObserverConfig, groupContinuous, groupIdleMs, liveGroupWindow, groupObservationRemaining, groupDirectReason, groupFollowupRelevant, noteGroupIncoming, touchGroupReply, waitGroupConversation, groupObserverBlocked, beginGroupTurn, applyGroupObserverWake, settleGroupObserver, closeGroupTurn, maintainGroupObserver, captureSendGuard, retireGroupPolicyWork, groupMasterEnabled, enforceMasterSchedule, applyReplyMode, shouldBlockSilentReply, assertOwnerOnlyTarget, groupParticipationHint, handleControlSettings } = groupRuntime;
++
    /**
     * 单次等待的租约上限：正常等待最长 = timeout 预算 + 静默窗口 + 5s 余量，
     * 这里给足余量；超过就认为上一次是异常退出留下的残留，允许新的等待接管。
-@@ -3156,7 +3146,10 @@ async function main() {
+@@ -3159,7 +3155,10 @@ async function main() {
    }
  
    function sessionPolicy(key) {
@@ -1197,7 +1511,7 @@ index b29c983..240a81b 100644
    }
  
    function isCurrentSession(key, sessionId) {
-@@ -3189,6 +3182,9 @@ async function main() {
+@@ -3192,6 +3191,9 @@ async function main() {
     * 限流时间戳会一直留在内存里。所有撤销会话映射的路径都必须调用这里。
     */
    function forgetConversationCaches(key) {
@@ -1207,7 +1521,29 @@ index b29c983..240a81b 100644
      lastSendFailed.delete(key);
      activeWaits.delete(key);
      queuedHintAt.delete(key);
-@@ -3765,7 +3761,12 @@ async function main() {
+@@ -3648,6 +3650,21 @@ async function main() {
+       return !!match && allowed(match[1], match[2], cfg);
+     };
+ 
++    // Independent TTS adapter; only text reaches synthesis, never agent-supplied file paths.
++    const ttsExtension = createTtsExtension({ root: ROOT, cfg, voiceCfg, voiceBudgetCheck, voiceBudgetCommit, fetchImpl: fetch,
++      audit: assertOutboundAuditOk, verify: verifyVoiceMessageSent, recordSent: recordVoiceSentV2, log,
++      authorize(key, token) {
++        const deny = message => { const error = new Error(message); error.statusCode = 403; error.ttsSafe = true; throw error; };
++        if (currentMode !== 'reserved2' || typeof token !== 'string' || !token || !agentTokenOk(key, token)) deny('当前会话或令牌不可用。');
++        if (!v2ToolEnabled('sendVoice') || !voiceCfg().enabled) deny('QQ 语音工具已关闭。');
++        if (!v2SessionAllowed(key) || shouldBlockSilentReply(key)) deny('当前会话不允许发送语音。');
++        const match = /^(group|private):([1-9]\d*)$/.exec(key);
++        if (!match || !Number.isSafeInteger(Number(match[2])) || !modeAllowed(key, match[1], Number(match[2]), cfg, currentMode)) deny('当前会话不可用。');
++        return captureSendGuard(key, { ai: true, deferCount: true });
++      },
++      sendAudio: (key, file, beforeSend) => sendVoiceV2(key, file, { guard: true, audit: true, beforeSend })
++    });
++
+     /**
+      * 隐私分级：agent 调用时默认剥掉标识性字段（QQ 号、管理员身份）。
+      *
+@@ -3768,7 +3785,12 @@ async function main() {
        // 配置里那个 0 不是请求里的 Host 端口。请求必然发生在 listen 之后，所以这里拿得到。
        const boundPort = server.address()?.port ?? port;
        const allowedHosts = [`127.0.0.1:${boundPort}`, `localhost:${boundPort}`, `[::1]:${boundPort}`];
@@ -1221,7 +1557,7 @@ index b29c983..240a81b 100644
          sendJson({ ok: false, error: `Host 头不被允许（${hostHeader || '缺失'}）：控制台只接受本机回环访问` }, 403);
          return;
        }
-@@ -3780,7 +3781,7 @@ async function main() {
+@@ -3783,7 +3805,7 @@ async function main() {
          if (a.length !== b.length) return false;
          return crypto.timingSafeEqual(a, b);
        })();
@@ -1230,7 +1566,7 @@ index b29c983..240a81b 100644
          if (req.method === 'GET' && url.pathname === '/') {
            res.writeHead(401, { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS });
            res.end('<!doctype html><meta charset="utf-8"><title>需要令牌</title><script>const t=prompt(\'请输入控制台访问令牌\');if(t)location.href=\'/?token=\'+encodeURIComponent(t);</script>');
-@@ -3789,6 +3790,15 @@ async function main() {
+@@ -3792,6 +3814,15 @@ async function main() {
          }
          return;
        }
@@ -1246,7 +1582,7 @@ index b29c983..240a81b 100644
        // 智能体调用隔离（集中关卡）。
        //
        // 背景：控制台令牌是「管理端全权」，会话令牌是「只能动自己这个会话」。MCP 工具进程
-@@ -3838,7 +3848,7 @@ async function main() {
+@@ -3841,7 +3872,7 @@ async function main() {
          if (origin) {
            let originHost = '';
            try { originHost = new URL(String(origin)).host; } catch {}
@@ -1255,7 +1591,7 @@ index b29c983..240a81b 100644
              sendJson({ ok: false, error: '跨站请求被拒绝' }, 403);
              return;
            }
-@@ -3921,7 +3931,7 @@ async function main() {
+@@ -3924,7 +3955,7 @@ async function main() {
          if (req.method === 'GET' && url.pathname === '/') {
            res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS });
            try {
@@ -1264,7 +1600,7 @@ index b29c983..240a81b 100644
            } catch {
              res.end('控制台页面缺失：qq-bridge/public/console.html');
            }
-@@ -3959,6 +3969,10 @@ async function main() {
+@@ -3962,6 +3993,10 @@ async function main() {
              // 上游健康只给操作者看：它包含网关诊断信息（good/hint），
              // 属于管理侧观测，不该进 QQ 会话里那个受限的智能体视图。
              snowluma: snowlumaHealthSnapshot(),
@@ -1275,7 +1611,7 @@ index b29c983..240a81b 100644
              activity: readActivityTail(100)
            });
            return;
-@@ -4048,11 +4062,15 @@ async function main() {
+@@ -4051,11 +4086,15 @@ async function main() {
            }
            return;
          }
@@ -1292,7 +1628,26 @@ index b29c983..240a81b 100644
            log(`控制台：静默模式 ${mode === 'silent' ? '开启' : '关闭'}`);
            sendJson({ ok: true, roleMode: mode });
            return;
-@@ -5236,12 +5254,17 @@ async function main() {
+@@ -4591,6 +4630,9 @@ async function main() {
+           return;
+         }
+ 
++        if (await ttsExtension.handleRequest({ req, url, readBody, sendJson })) return;
++        if (await chatModelExtension.handleRequest({ req, url, readBody, sendJson })) return;
++
+         // ── DSH 模型与思考强度 ───────────────────────────────────────────────
+         if (req.method === 'GET' && url.pathname === '/api/dsh/model') {
+           const provider = String(cfg.dsh?.provider || 'deepseek-official');
+@@ -5222,7 +5264,7 @@ async function main() {
+             stickerNote: 'qq_sticker_note',
+             collectSticker: 'qq_collect_sticker',
+             getSelfImage: 'qq_get_self_image',
+-            sendVoice: 'qq_send_voice / qq_list_voices'
++            sendVoice: 'qq_speak / qq_send_voice / qq_list_voices'
+           };
+           const tools = cfg.socialV2?.tools ?? {};
+           const stickerToolFlags = new Set(['listStickers', 'getStickerImage', 'sendSticker', 'setStickerRemark', 'stickerNote', 'collectSticker']);
+@@ -5242,12 +5284,17 @@ async function main() {
              },
              role: { name: roleState.role ?? null, hint: currentMode === 'reserved2' ? currentRoleHintV2() : currentRoleHint() },
              recommended: cfg.socialV2?.provideRecommendations === false ? null : {
@@ -1313,7 +1668,17 @@ index b29c983..240a81b 100644
              replyTiming: replyTimingV2(st),
              unreadCount: st.unread.length,
              recentCount: st.recentMessages.length,
-@@ -5323,7 +5346,14 @@ async function main() {
+@@ -5272,7 +5319,8 @@ async function main() {
+               total: voiceLibrary().length,
+               names: voiceLibrary().slice(0, 12).map((v) => v.name),
+               maxSeconds: voiceCfg().maxSeconds,
+-              hint: '可用 qq_list_voices 查看语音库，再用 qq_send_voice 把其中一个当语音发出去'
++              tts: ttsExtension.agentState(),
++              hint: '文字转语音用 qq_speak(key, token, text)：群聊与私聊统一腾讯云音色，可按轻松聊天语境偶尔自主使用，每条最多140字。已有音频仍用 qq_list_voices / qq_send_voice。ok=true 且 sent=true 表示发送接口已成功返回；verified 仅表示独立回读状态，未确认时不重发、不补发验证失败说明。'
+             }
+           });
+           return;
+@@ -5329,7 +5377,14 @@ async function main() {
            const throughSeq = requestedReadThroughSeqV2(st, body, !!req.headers['x-agent-token']);
            // 如果当前已经是“潜水”唤醒配置，且最近还有对话/刚被唤醒，不允许用 mark_read 直接回到潜水；
            // 必须先等够沉睡前观察窗口，避免“聊两句又去潜水”。
@@ -1329,7 +1694,7 @@ index b29c983..240a81b 100644
              const preSleepMs = Math.max(0, Number(cfg.socialV2?.wake?.preSleepWaitMs) || 300000);
              const remaining = Math.max(0, preSleepMs - ((st.lastIncomingAt || 0) ? Date.now() - st.lastIncomingAt : 0));
              const remainMin = Math.ceil(remaining / 60000);
-@@ -5477,7 +5507,15 @@ async function main() {
+@@ -5483,7 +5538,15 @@ async function main() {
              }
            }
            // 沉睡前强制观察窗口：除非对方明确结束、或已经安静/等待足够时间，否则不允许 AI 聊两句就设置潜水。
@@ -1346,7 +1711,7 @@ index b29c983..240a81b 100644
              const preSleepMs = Math.max(0, Number(cfg.socialV2?.wake?.preSleepWaitMs) || 300000);
              const remaining = Math.max(0, preSleepMs - ((st.lastIncomingAt || 0) ? Date.now() - st.lastIncomingAt : 0));
              const remainMin = Math.ceil(remaining / 60000);
-@@ -5490,6 +5528,7 @@ async function main() {
+@@ -5496,6 +5559,7 @@ async function main() {
              return;
            }
            const markedCount = acknowledgeOnClose ? acknowledgeMessagesV2(st, throughSeq) : 0;
@@ -1354,7 +1719,7 @@ index b29c983..240a81b 100644
            st.wakeConfig = next;
            st.wakeConfig.lastWakeAt = st.wakeConfig.lastWakeAt || 0;
            st.wakeConfig.wakeCount = st.wakeConfig.wakeCount || 0;
-@@ -6596,6 +6635,23 @@ async function main() {
+@@ -6602,6 +6666,23 @@ async function main() {
              sendJson({ ok: true, key, paused: true, arrived: false, timeout: false, waitedMs: 0, newMessages: [], readThroughSeq: readThroughSeqV2(st), unreadCount: st.unread.length });
              return;
            }
@@ -1378,7 +1743,7 @@ index b29c983..240a81b 100644
            const waitCfg = cfg.socialV2?.wait ?? {};
            const minNew = Math.max(1, Math.round(Number(body.minNewMessages) || 1));
            const defaultMs = Number(waitCfg.defaultMs) || 30000;
-@@ -6700,7 +6756,7 @@ async function main() {
+@@ -6706,7 +6787,7 @@ async function main() {
            }
            const preSleepWaitMs = Math.max(0, Number(cfg.socialV2?.wake?.preSleepWaitMs) || 300000);
            // 闸门状态只算一次：既用于 preSleepWaitRemainingMs，也用于下面直接告诉模型"现在能不能收尾"。
@@ -1387,7 +1752,7 @@ index b29c983..240a81b 100644
            const preSleepRemainingMs = preSleepBlocked
              ? Math.max(0, preSleepWaitMs - ((st.lastIncomingAt || 0) ? Date.now() - st.lastIncomingAt : 0))
              : 0;
-@@ -8078,6 +8134,7 @@ async function main() {
+@@ -8084,6 +8165,7 @@ async function main() {
  
  
    async function onebotSend(kind, id, message, replyToMessageId, atUserId = null) {
@@ -1395,7 +1760,7 @@ index b29c983..240a81b 100644
      const segments = [];
      if (replyToMessageId !== undefined && replyToMessageId !== null && String(replyToMessageId).trim() !== '') {
        const rid = String(replyToMessageId).trim();
-@@ -8674,31 +8731,6 @@ async function main() {
+@@ -8686,31 +8768,6 @@ async function main() {
    }
  
    // 入队校验无法约束排队等待期间的权限变化，每条消息临近实际发送时再次校验。
@@ -1427,7 +1792,84 @@ index b29c983..240a81b 100644
    async function reportTurnFailure(key, kind, error, notify = true) {
      if (kind === 'error') {
        const detail = redactSensitiveText(redactKnownTokensOnly(String(error?.message ?? error ?? '未知错误'))).slice(0, 500);
-@@ -9092,7 +9124,8 @@ async function main() {
+@@ -8745,60 +8802,13 @@ async function main() {
+ 
+   // 会话模型应用去重：每个 DSH 会话在本进程内只 selectModel 一次；
+   // 控制台热切换思考强度时递增 modelSelectionEpoch，使旧记录失效并在下一条消息重新应用。
+-  // 四种 QQ 模式共用 DSH 会话，统一强制使用多模态模型 DeepSeek-V41-Flash（id: deepseek-flash）；
+-  // 它同时支持 text/image 输入，取代已下线的 deepseek-v4-flash-vision-exp。
++  // 模型选择交给独立扩展；跟随模式保留 DSH 会话选择，固定模式由扩展持久配置决定。
+   const modelAppliedSessions = new Map(); // sessionId -> 已应用的 modelSelectionEpoch
+   // 返回 'applied' | 'not-found' | 'failed'。
+   // 'not-found' 表示 DSH 侧会话已经不存在（DSH 重启、异常退出、归档竞态），
+   // 本地映射已失效，调用方必须退役重建，否则每条消息都会对着一个不存在的会话重试。
+-  async function ensureChatModel(sessionId) {
+-    const selectionEpoch = modelSelectionEpoch;
+-    if (modelAppliedSessions.get(sessionId) === selectionEpoch) return 'applied';
+-    const provider = String(cfg.dsh?.provider || 'deepseek-official');
+-    const model = String(cfg.dsh?.model || 'deepseek-flash');
+-    const configuredEffort = String(cfg.dsh?.reasoningEffort || REASONING_EFFORT_DEFAULT);
+-    const effort = configuredEffort === REASONING_EFFORT_NONE ? '' : configuredEffort;
+-    let lastError = null;
+-    // 两段式降级（P1，repo-auditor 提的「effort 不对就 100% 哑掉」）：
+-    //   第 1 段按配置带 reasoningEffort；
+-    //   第 2 段去掉 reasoningEffort。显式 none 直接进入这一段。
+-    // 为什么需要：模型目录里不同 provider 的模型不一定有 effort 维度（本机 dashscope
+-    // 的 deepseek-v4.1-flash-1017 / qwen3.8-* 就 efforts=[]），带 effort 的 selectModel 会被拒，
+-    // 而失败只留一行日志、消息仍靠 DSH 会话默认模型兜着——默认模型也不可用时，QQ 侧就变成
+-    // 「日志说失败、人看是 bot 死了」。去掉 effort 是安全降级：不指定思考强度不等于失去能力。
+-    const attemptPlans = effort
+-      ? [{ effort, label: `reasoningEffort=${effort}` }, { effort: '', label: '不带 reasoningEffort' }]
+-      : [{ effort: '', label: '不带 reasoningEffort' }];
+-    modelPlans:
+-    for (const plan of attemptPlans) {
+-      for (let attempt = 1; attempt <= 2; attempt += 1) {
+-        try {
+-          const payload = { sessionId, provider, model };
+-          if (plan.effort) payload.reasoningEffort = plan.effort;
+-          const result = unwrap(await api.sessions.selectModel(payload), 'session.selectModel');
+-          // selectModel 等待期间控制台可能保存了新强度；旧请求不能替新配置标记成功。
+-          modelAppliedSessions.set(sessionId, selectionEpoch);
+-          log(`已设置会话模型 ${sessionId} -> ${result.selected.provider}/${result.selected.model} (${result.selected.reasoningEffort ?? '默认'})`);
+-          return 'applied';
+-        } catch (error) {
+-          lastError = error;
+-          const reason = String(error?.message ?? error);
+-          log(`设置会话模型失败 ${sessionId}（${plan.label}，第 ${attempt}/2 次）: ${reason}`);
+-          // 会话在 DSH 侧已经不存在：换 effort 重试也没意义，交给外层退役重建。
+-          if (/not[- ]?found/i.test(reason)) break modelPlans;
+-          // 这个错误在 provider I/O 前即确定；其他 model-unavailable 仍保留同参数重试。
+-          if (plan.effort && /does not support reasoning effort/i.test(reason)) break;
+-          if (attempt < 2) await sleep(1000);
+-        }
+-      }
+-    }
+-    const message = String(lastError?.message ?? lastError ?? '');
+-    if (/not[- ]?found/i.test(message)) {
+-      // 终态失败：记下 epoch，避免退役前（或退役失败时）被反复重试刷屏。
+-      modelAppliedSessions.set(sessionId, selectionEpoch);
+-      return 'not-found';
+-    }
+-    return 'failed';
++  async function ensureChatModel(sessionId, knownExists = false) {
++    return chatModelExtension.ensureSessionModel(sessionId, modelAppliedSessions, knownExists);
+   }
+ 
+   async function ensureSession(key) {
+@@ -8891,7 +8901,11 @@ async function main() {
+       state.sessionPolicies[key] = policy;
+       reverse.set(sessionId, key);
+       saveState();
+-      await ensureChatModel(sessionId);
++      try { await ensureChatModel(sessionId, true); }
++      catch (error) {
++        if (state.sessions[key] === sessionId) retireSession(key);
++        throw error;
++      }
+       if (epoch !== sessionEpoch || !isCurrentSession(key, sessionId)) {
+         if (state.sessions[key] === sessionId) retireSession(key);
+         throw new Error('会话创建期间已重置或权限已变化');
+@@ -9110,7 +9124,8 @@ async function main() {
      return true; // diving 且不是 anyMessage 都视为“沉睡/潜水”，需要先观察
    }
  
@@ -1437,7 +1879,7 @@ index b29c983..240a81b 100644
      if (!st) return false;
      const w = cfg.socialV2?.wake ?? {};
      if (w.preSleepWaitEnabled === false) return false;
-@@ -9855,10 +9888,11 @@ async function main() {
+@@ -9873,10 +9888,11 @@ async function main() {
  
    // 实际的 DSH prompt 投递（不再直接对外暴露，统一走 promptQueues 串行队列）。
    async function deliverPromptNow(key, promptText, opts = {}) {
@@ -1450,7 +1892,7 @@ index b29c983..240a81b 100644
      const skipWake = () => {
        pendingWakeKeys.delete(key);
        disarmPendingWakeLease(key);
-@@ -9908,14 +9942,21 @@ async function main() {
+@@ -9926,14 +9942,21 @@ async function main() {
      // 媒体解析成功后再标记退场，避免解析异常时残留退场标记。
      if (!isCurrentSession(key, sessionId)) throw new Error('投递前会话已重置或权限已变化');
      if (opts.farewell) social.exitingSessions.add(sessionId);
@@ -1472,7 +1914,7 @@ index b29c983..240a81b 100644
        if (opts.farewell) social.exitingSessions.delete(sessionId);
        const errText = `${accepted.result.error.code}: ${accepted.result.error.message}`;
        const safeErrText = shouldAuditKey(key) && SENSITIVE_RE.test(errText) ? '（含敏感信息，已隐藏）' : errText;
-@@ -10896,13 +10937,29 @@ async function main() {
+@@ -10914,13 +10937,29 @@ async function main() {
    }
  
    function evaluateWakeTriggerV2(key, st, event, kind, textContent, plainContent, quoteTargetIsSelf) {
@@ -1506,7 +1948,7 @@ index b29c983..240a81b 100644
      if (tr.nameMention && selfNickname) {
        // 用 plainContent（当前消息自己的文字）：textContent 含 `[引用 某人：原文]`，
        // 引用一条恰好提到机器人昵称的旧消息不该算「叫了名字」（那是被动触发的付费回合）。
-@@ -10959,6 +11016,15 @@ async function main() {
+@@ -10977,6 +11016,15 @@ async function main() {
      for (const msg of messages) {
        if (Number.isSafeInteger(msg?.seq) && msg.seq > 0 && unread.has(msg.seq)) st.modelSeenSeqs.add(msg.seq);
      }
@@ -1522,7 +1964,7 @@ index b29c983..240a81b 100644
      return readThroughSeqV2(st);
    }
  
-@@ -11148,6 +11214,7 @@ async function main() {
+@@ -11166,6 +11214,7 @@ async function main() {
      return `【你的身份】你在 QQ 上的昵称是${label}${idText}。${callBits}；群名片可能与昵称不同，at/引用段里带${id ? ` ${id} ` : '你的 QQ 号'}就是在叫你。\n\n`;
    }
  
@@ -1530,7 +1972,7 @@ index b29c983..240a81b 100644
    function buildWakePromptV2(key, reason) {
      const roleState = readRoleState();
      // 角色卡按 injectEveryNWakes 的节奏注入：首次/换卡后全量，其余只给一行提醒。
-@@ -11170,16 +11237,17 @@ async function main() {
+@@ -11188,16 +11237,17 @@ async function main() {
      // 避免唤醒 prompt 出现两份黑话表。
      const participationText = formatParticipationV2(st);
      const participationLine = participationText ? `${participationText}\n\n` : '';
@@ -1551,7 +1993,7 @@ index b29c983..240a81b 100644
      const lastMsg = [...(Array.isArray(st.recentMessages) ? st.recentMessages : [])].reverse().find((m) => m && !m.isSelf);
      const lastAiMin = st.lastAiReplyAt ? Math.max(0, Math.round((Date.now() - Number(st.lastAiReplyAt)) / 60000)) : null;
      const statusBits = [`未读 ${(st.unread || []).length} 条`];
-@@ -11211,12 +11279,18 @@ async function main() {
+@@ -11229,12 +11279,18 @@ async function main() {
      const initialPromptLine = initialPromptText ? `${initialPromptText}\n\n` : '';
      // 时间感放在 base 的最末尾：紧接着就是【唤醒】原因与行动指令，位置最显眼。
      const timeSenseLine = buildTimeSenseLine(st);
@@ -1571,7 +2013,7 @@ index b29c983..240a81b 100644
      if (reason === 'bootstrap') {
        return `${base}【引导唤醒】你已接入 QQ 会话 ${key}。\n当前是二代仿真模式：你的文本输出不会自动发送到 QQ，所有发言必须通过工具完成。\n请先调用 qq_get_prompt 查看角色、推荐值、可用工具和状态；有待回应的消息先按首回复节奏处理，最后才用 qq_set_wake_config 设置你希望如何被唤醒。`;
      }
-@@ -11245,10 +11319,13 @@ async function main() {
+@@ -11263,10 +11319,13 @@ async function main() {
      const st = getSocialV2State(key);
      const tokenLine = `【会话令牌】${st.agentToken}（调用二代状态工具时请在参数中带上此令牌）\n\n`;
      const preSleepMs = Math.max(0, Number(cfg.socialV2?.wake?.preSleepWaitMs) || 300000);
@@ -1585,7 +2027,7 @@ index b29c983..240a81b 100644
      if (cfg.socialV2?.enabled === false) return;
      if (currentMode !== 'reserved2' || socialV2.paused) return;
      if (!isSessionAllowedInCurrentMode(key)) {
-@@ -11260,11 +11337,12 @@ async function main() {
+@@ -11278,11 +11337,12 @@ async function main() {
      // 或已有排队/在途 prompt，则不再投递新的候选唤醒，避免“思维链进行中又塞入一个 question 唤醒”。
      if (isConversationBusyV2(key, st)) {
        if (!Array.isArray(st.pendingWakeReasons)) st.pendingWakeReasons = [];
@@ -1600,7 +2042,7 @@ index b29c983..240a81b 100644
        }
        log(`[reserved2] 会话繁忙，暂存唤醒原因 ${key}（${reason}@seq${seq}，原因=${busyReasonV2(key, st)}）`);
        return;
-@@ -11280,7 +11358,9 @@ async function main() {
+@@ -11298,7 +11358,9 @@ async function main() {
      const maxPerHour = Number(cfg.socialV2?.wake?.maxWakePerHour) || 0;
      const recentMinute = (st.wakeTimes || []).filter((t) => now - t < 60000).length;
      const recentHour = (st.wakeTimes || []).filter((t) => now - t < 3600000).length;
@@ -1611,7 +2053,7 @@ index b29c983..240a81b 100644
        let retryAfterMs = 0;
        if (maxPerMinute > 0 && recentMinute >= maxPerMinute) {
          const times = (st.wakeTimes || []).filter((t) => now - t < 60000).sort((a, b) => a - b);
-@@ -11385,6 +11465,7 @@ async function main() {
+@@ -11403,6 +11465,7 @@ async function main() {
    }
  
    function scheduleReplyCheckV2(key) {
@@ -1619,7 +2061,7 @@ index b29c983..240a81b 100644
      if (cfg.socialV2?.enabled === false) return;
      if (socialV2.paused || currentMode !== 'reserved2') return;
      const st = getSocialV2State(key);
-@@ -11443,9 +11524,11 @@ async function main() {
+@@ -11461,9 +11524,11 @@ async function main() {
      return false;
    }
  
@@ -1632,7 +2074,7 @@ index b29c983..240a81b 100644
      question: 80,
      speaker: 75,
      nameMention: 70,
-@@ -11458,8 +11541,7 @@ async function main() {
+@@ -11476,8 +11541,7 @@ async function main() {
  
    // 唤醒原因可能带子类型（如 keyword:小鲸鱼、speaker:昵称），取冒号前的基名计算优先级。
    function wakePriorityV2(reason) {
@@ -1642,7 +2084,7 @@ index b29c983..240a81b 100644
    }
  
    // 与「未读消息」无关的唤醒原因（定时器/引导）。这些原因在会话繁忙时被暂存后，
-@@ -11471,10 +11553,11 @@ async function main() {
+@@ -11489,10 +11553,11 @@ async function main() {
    }
  
    function isTimerWakeReason(reason) {
@@ -1655,7 +2097,7 @@ index b29c983..240a81b 100644
      if (cfg.socialV2?.enabled === false) return;
      if (socialV2.paused) return;
      if (!isSessionAllowedInCurrentMode(key)) {
-@@ -11488,16 +11571,22 @@ async function main() {
+@@ -11506,16 +11571,22 @@ async function main() {
        if (wakePriorityV2(reason) > wakePriorityV2(cur)) {
          st.pendingWakeReason = reason;
          log(`[reserved2] 合并窗口内升级唤醒原因 ${key}: ${cur} -> ${reason}`);
@@ -1680,7 +2122,7 @@ index b29c983..240a81b 100644
        }
        log(`[reserved2] 会话繁忙，暂存唤醒原因 ${key}（${reason}@seq${seq}，原因=${busyReasonV2(key, st)}）`);
        return;
-@@ -11508,7 +11597,11 @@ async function main() {
+@@ -11526,7 +11597,11 @@ async function main() {
        st.sleepTimer = null;
      }
      st.pendingWakeReason = reason;
@@ -1693,7 +2135,7 @@ index b29c983..240a81b 100644
      st.pendingWakeTimer = setTimeout(() => {
        st.pendingWakeTimer = null;
        const finalReason = st.pendingWakeReason || reason;
-@@ -11533,6 +11626,17 @@ async function main() {
+@@ -11551,6 +11626,17 @@ async function main() {
    function replayPendingWakeReasonsV2(key) {
      const st = getSocialV2State(key);
      if (!Array.isArray(st.pendingWakeReasons) || !st.pendingWakeReasons.length) return null;
@@ -1711,7 +2153,7 @@ index b29c983..240a81b 100644
      const item = st.pendingWakeReasons.shift();
      if (!item || typeof item !== 'object') return st.pendingWakeReasons.length ? replayPendingWakeReasonsV2(key) : null;
      if (isTimerWakeReason(item.reason)) {
-@@ -11555,7 +11659,7 @@ async function main() {
+@@ -11573,7 +11659,7 @@ async function main() {
      const directed = isDirectedWakeReason(item.reason);
      if (stillRelevant || directed) {
        log(`[reserved2] ${key} 补发繁忙期间积压的唤醒：${item.reason}@seq${item.seq}`);
@@ -1720,7 +2162,7 @@ index b29c983..240a81b 100644
        return { reason: item.reason, action: 'replayed' };
      }
      log(`[reserved2] ${key} 繁忙期间唤醒 ${item.reason}@seq${item.seq} 已被当前回合处理，跳过补发`);
-@@ -11611,7 +11715,8 @@ async function main() {
+@@ -11629,7 +11715,8 @@ async function main() {
    }
  
    function scheduleProactiveCheckV2(key) {
@@ -1730,7 +2172,7 @@ index b29c983..240a81b 100644
      if (socialV2.paused || currentMode !== 'reserved2') return;
      if (!isSessionAllowedInCurrentMode(key)) return;
      const st = getSocialV2State(key);
-@@ -11698,6 +11803,7 @@ async function main() {
+@@ -11716,6 +11803,7 @@ async function main() {
    // QQ 消息 → DSH prompt
    async function handleIncoming(kind, id, event, cfg) {
      const key = convKey(kind, id);
@@ -1738,7 +2180,7 @@ index b29c983..240a81b 100644
      if (!modeAllowed(key, kind, id, cfg, currentMode)) {
        log(`忽略未授权会话 ${key}（当前模式 ${currentMode}，来自 ${event.user_id}）`);
        return;
-@@ -11741,6 +11847,9 @@ async function main() {
+@@ -11759,6 +11847,9 @@ async function main() {
      if (!plainContent && !quoteTargetIsSelf) return;
      const isOwner = String(event.user_id) === String(cfg.ownerQQ ?? '');
      const roleState = readRoleState();
@@ -1748,7 +2190,7 @@ index b29c983..240a81b 100644
  
      // 若该会话有挂起的提问/审批，先当作回答处理（用当前消息自己的文字，不含引用原文）。
      //
-@@ -11851,12 +11960,12 @@ async function main() {
+@@ -11869,12 +11960,12 @@ async function main() {
          return;
        }
        if (plainContent === '/silent' || plainContent === '/quiet') {
@@ -1763,7 +2205,7 @@ index b29c983..240a81b 100644
          await sendToQQ(key, '已退出静默模式，恢复正常回复。');
          return;
        }
-@@ -11867,6 +11976,7 @@ async function main() {
+@@ -11885,6 +11976,7 @@ async function main() {
      if (currentMode === 'reserved2') {
        const sender = kind === 'group' ? (event.sender?.card || event.sender?.nickname || String(event.user_id)) : '私聊';
        appendSocialV2Message(key, sender, textContent, plainContent, quoteTargetIsSelf, isOwner, event.message_id ?? event.msg_id ?? null, mediaList, event.user_id ?? null, extractForwardIds(event.message ?? []));
@@ -1771,7 +2213,7 @@ index b29c983..240a81b 100644
        // 二代同样收集群聊黑话学习素材（AI 自主提交之外，桥接仍自动提取高频陌生词）
        if (kind === 'group') feedSlangWindow(key, sender, plainContent);
        if (socialV2.paused) {
-@@ -11874,14 +11984,30 @@ async function main() {
+@@ -11892,14 +11984,30 @@ async function main() {
          return;
        }
        const st = getSocialV2State(key);
@@ -1804,7 +2246,7 @@ index b29c983..240a81b 100644
          }
        }
        appendActivity(`${key} [reserved2] 消息已入未读：${textContent.slice(0, 80)}`);
-@@ -12387,6 +12513,14 @@ async function main() {
+@@ -12415,6 +12523,14 @@ async function main() {
              // collector 生命周期见 trackTurnEvent()：只为 turn/start 建、空壳 turn/end 即清。
              const { ended } = trackTurnEvent(frame.sessionId, frame.event);
              if (ended) {
@@ -1819,7 +2261,7 @@ index b29c983..240a81b 100644
                // reserved2 无行动兜底：普通唤醒回合若既没发消息、也没 mark_read / set_wake_config，
                // 则累计 noActionCount；达到阈值后自动重置 WakeConfig，避免 AI 卡死。
                const silentQueueNow = social.silentTurns.get(frame.sessionId) ?? [];
-@@ -12602,7 +12736,7 @@ async function main() {
+@@ -12630,7 +12746,7 @@ async function main() {
                    await sendToQQ(key, plain, { ai: true });
                  }
                } else if (ended.reason.kind === 'error') {
@@ -1828,7 +2270,7 @@ index b29c983..240a81b 100644
                  if (isFarewell) {
                    const st = socialState(key);
                    if (st.phase === 'exiting') {
-@@ -12613,7 +12747,7 @@ async function main() {
+@@ -12641,7 +12757,7 @@ async function main() {
                    }
                  }
                } else if (ended.reason.kind === 'aborted') {
@@ -1837,7 +2279,7 @@ index b29c983..240a81b 100644
                  if (isFarewell) {
                    const st = socialState(key);
                    if (st.phase === 'exiting') {
-@@ -12978,6 +13112,12 @@ async function main() {
+@@ -13006,6 +13122,12 @@ async function main() {
    startDshWatch();
    startSnowlumaWatch();
    startConsoleServer();
@@ -1850,3 +2292,31 @@ index b29c983..240a81b 100644
  
    await pumpMux();
  }
+diff --git a/src/mcp-snowluma-safe.js b/src/mcp-snowluma-safe.js
+index c09f05a..a974597 100644
+--- a/src/mcp-snowluma-safe.js
++++ b/src/mcp-snowluma-safe.js
+@@ -6,6 +6,7 @@
+ // - 发送类工具强制校验白名单：目标群/私聊必须命中 config.json 的
+ //   allow.groups / allow.private，否则拒绝 —— agent 只能往被允许的地方发消息。
+ // - 所有调用走 OneBot HTTP API（httpUrl + accessToken）。
++import {registerTtsTool} from '../custom/extensions/tts/mcp.js';
+ import fs from 'node:fs';
+ import http from 'node:http';
+ import path from 'node:path';
+@@ -344,6 +345,7 @@ const server = new McpServer({ name: 'snowluma-safe', version: '0.2.2-final' });
+ // 同时服务 chat / reserved / closed-agent 模式，用 v2 的开关去决定它们是否注册会误伤其它模式，
+ // 所以这三个仍然只在调用时由桥接校验。
+ const TOOL_CONFIG_FLAGS = {
++  qq_speak: 'sendVoice',
+   qq_get_prompt: 'getPrompt',
+   qq_get_unread_messages: 'getUnread',
+   qq_get_recent_messages: 'getRecent',
+@@ -1317,6 +1319,7 @@ if (cfg.socialV2?.sticker?.enabled !== false && cfg.socialV2?.tools?.collectStic
+ }
+ 
+ if (cfg.socialV2?.voice?.enabled !== false && cfg.socialV2?.tools?.sendVoice !== false) {
++  registerTtsTool({server,z,agentApi,serializeModelData});
+   server.tool(
+     'qq_send_voice',
+     '在指定会话发一条 QQ 语音（把语音库里准备好的音频当语音条发出去）。voice 传 qq_list_voices 返回的 name（文件名，可带子目录），也可以直接传语音库里的文件名（不带扩展名也能匹配）。注意：① 只能发语音库（qq-bridge/audio/）里的文件，不能发任意本地路径，也不能发 URL/base64；② 受时长与频率上限约束（见 qq_list_voices 的 limits），超限会被拒绝；③ 语音是「开口说话」的强表达，别滥用，闲聊里偶尔发一条即可；④ 返回的 verified=true 表示已经用 get_msg 回读到这条消息的 record 段（语音确实落地了）—— 只有 verified=true 才能对用户说你发了语音；⑤ readback 只对「收到的」语音有意义（QQ 会转写别人的语音），自己发的语音一般拿不到转写文本，默认关闭，别依赖它。',

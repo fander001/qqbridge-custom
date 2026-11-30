@@ -1,0 +1,13 @@
+      <h2 data-note="独立扩展 · 下一次投递生效">QQ 聊天模型</h2>
+      <p class="meta">跟随模式：在 DSH 的对应 QQ 会话中选择模型，桥接不再改回默认。固定模式：为 QQ 会话统一指定模型。</p>
+      <div class="row" style="margin-top:10px">
+        <label for="qqModelMode">选择方式</label><select id="qqModelMode"><option value="follow-session">跟随 DSH 会话</option><option value="fixed">固定 QQ 聊天模型</option></select>
+      </div>
+      <div id="qqModelFixedFields">
+        <div class="row" style="margin-top:10px"><label for="qqModelChoice">聊天模型</label><select id="qqModelChoice" style="flex:1;min-width:180px"></select><button id="qqModelRefresh" type="button">刷新模型列表</button></div>
+        <div class="row" style="margin-top:10px"><label for="qqModelEffort">思考强度</label><select id="qqModelEffort"><option value="">模型默认</option></select></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button id="qqModelSave" type="button">保存模型设置</button><span class="meta" id="qqModelMsg" role="status"></span></div>
+      <p class="meta" id="qqModelNote"></p>
+      <div id="qqModelLegacyControls" hidden>
+      <div class="meta">模型：<span id="dshModelText">-</span> ｜ 提供方：<span id="dshProviderText">-</span></div>

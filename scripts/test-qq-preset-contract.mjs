@@ -73,7 +73,9 @@ test('visual, forwarding, sticker, voice and web capability contracts remain', (
     assert.ok(prefix.includes(text), 'missing capability: '+text);
   }
   assert.match(prefix, /qq_set_sticker_remark.*管理端明确启用/);
-  assert.match(prefix, /不假装已发送/);
+  assert.match(prefix, /qq_speak[^\n]*ok=true 且 sent=true/);
+  assert.match(prefix, /verified=false[^\n]*不重发/);
+  assert.match(prefix, /工具报错或结果未知时不假装已验证/);
   assert.match(prefix, /qq_send_sticker 每条一张/);
 });
 

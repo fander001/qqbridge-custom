@@ -1,0 +1,17 @@
+{
+  "id": "tts",
+  "version": "1.1.0",
+  "api": 1,
+  "entry": "./index.js",
+  "state": "state/extensions/tts/",
+  "tool": "qq_speak",
+  "hooks": [
+    "authenticated-console-request",
+    "mcp-registration",
+    "guarded-voice-send"
+  ],
+  "upstreamFilesUnchanged": [
+    "public/console.html"
+  ],
+  "upgrade": "Included in custom/upgrade; credentials, settings and usage are excluded from overlays."
+}

@@ -1,4 +1,5 @@
 // Exercise MCP callbacks with a fake transport: no network, config or stdio server.
+import {registerTtsTool} from '../custom/extensions/tts/mcp.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -162,6 +163,7 @@ function loadSnowlumaTools(fetchImpl, fixtureConfig = null, httpImpl = null, fix
     Buffer,
     path,
     fs: modeAwareFs,
+    registerTtsTool,
     SENSITIVE_RE: { test: () => false },
     serializeModelData: (value) => JSON.stringify(value),
   });

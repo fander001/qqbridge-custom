@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "bundleId": "d0ef24ae941fc0c7003b",
+  "bundleId": "3589710e04d0f3a592fb",
   "upstream": {
     "repository": "https://github.com/Derpyu520/qq-bridge",
-    "commit": "b80fa51bc03fc4d5a1ef9a4cad7029e796b8fc67",
-    "version": "0.2.1-r2"
+    "commit": "12e66d2cdbea1158c085e68c13e80e004989a099",
+    "version": "0.2.2-final"
   },
-  "patchSha256": "a65c0c43fc9ff885f763aaafa0f20194e145807302cf5aac2b37e602d1a6eb60",
+  "patchSha256": "28852ccb9a46fd8c3b7ae58968cd58f3f403febf9270a10bbad75fcfbe2952de",
   "patchedFiles": [
     {
       "path": ".gitattributes",
@@ -14,8 +14,13 @@
       "afterSha256": "8eb2e68adf0ef44ba81b073e2660655db1d7dc0421fba378823d2aa7f97642df"
     },
     {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "beforeSha256": "8de08fedb69682e63b6f6136bb6228116d3aba02767dc445d91d5202745d3e04",
+      "afterSha256": "2f10ed7b409b11249cf9da89c3da660622734966ebe5d64bd55a6cab1a6d5e8e"
+    },
+    {
       "path": ".github/workflows/ci.yml",
-      "beforeSha256": "af2bf0a00b5426fb7d314b9c518554ccdb1de76122211a36f5fd41b5b9a98151",
+      "beforeSha256": "e9125f58e4e5e9e9ba72cc4174e1a653b32b91ca56db6c01e012f215e424005b",
       "afterSha256": "71c5ec2e5e3e6cf48631e00fe497144d551e36f33ab832861f0581a1cdb8e80b"
     },
     {
@@ -24,44 +29,104 @@
       "afterSha256": "efbfd606ccc29d98da48ba735aaf4e9ae28403d3672a30aafbf489728943499f"
     },
     {
+      "path": "CONTRIBUTING.md",
+      "beforeSha256": "562d4c7f2751cf5bc8f796f9fbbfc6e593d8665c4a7d3df153d8649dcff56bf7",
+      "afterSha256": "87395312773aed4f5a26cd1ab534d8e81d32d2406da999319ffbf507268bff30"
+    },
+    {
       "path": "README.en.md",
-      "beforeSha256": "98469b60470d4c76cbe9a9fc63a6fd267a24aa772bbb406d76592a9d7f2c38f0",
-      "afterSha256": "41ea499917cf333b92ce74c85dc240cd0c69d754911ffbe6fc0a8aa87bcd2bd3"
+      "beforeSha256": "d824eeb84c3623c183127862fbc2517d4d4fc508a155d1ff8ba629995f1cc747",
+      "afterSha256": "ee30808f49d593d7758842b2bedaa19af49b9f6f99f3fe633d4cded377593f60"
+    },
+    {
+      "path": "RULES.md",
+      "beforeSha256": "5d054182b7e2ae06cdf53176ca8da3a82921e9a0d2ea20c3aea6811aec0db7ec",
+      "afterSha256": "416255140368ad3766a4ac715310050efd6ccac0a030c3a79466e0c5e29be4d7"
+    },
+    {
+      "path": "SECURITY.md",
+      "beforeSha256": "ac5825fe4f722ec5b200dbd18570bb74e0f43ed135756c32f3ecfaea3e70dcfc",
+      "afterSha256": "c13171c7255c4898accaec21f3553f9d548d3a8266a8f0de71d880037304da8f"
+    },
+    {
+      "path": "docs/README.md",
+      "beforeSha256": "1965171c9f95a0e5737b919d21b7dc8e39bf514ae4b49290150c211d98d10f00",
+      "afterSha256": "dc2b0acaaaa800b0f2f4026c5b71a33266fe95006a4d7a7c1c366c011f56d9df"
+    },
+    {
+      "path": "docs/guides/CODE_SCANNING_2026-10-31.md",
+      "beforeSha256": "a245b57abaaafdec1de05ad484e409fec4936928d65e016b9d4d26f9de7d22f3",
+      "afterSha256": "f77bea49ec684d47a990a0d5ffdd6eacfeec62a0a691c6961fee986bcc620063"
+    },
+    {
+      "path": "docs/guides/CONSOLE-UI-TESTING.md",
+      "beforeSha256": "27b0292dd51d315056a3e61f5f3a18581db52964fdf171093bd7813af56ed906",
+      "afterSha256": "23830ef7cd84486006eedeebfab41c94dd230267473b6ce7c552c818c90fd778"
+    },
+    {
+      "path": "docs/guides/DSH_020_ADAPTATION.md",
+      "beforeSha256": "5eaed69fe488575d50daa9bd9d9446e220a5cec52e4d9b86d8de56f3dbc78837",
+      "afterSha256": "e6a69166e97845f581e6304399bee9bcf1af0a2b190ff5bed6cfd9a0088f48d3"
+    },
+    {
+      "path": "docs/guides/DSH_021_ADAPTATION.md",
+      "beforeSha256": "d400668ef5e6db02d75fb465c4b03676a2fd10a54a1a23d7523043f1aa3732ed",
+      "afterSha256": "f27064bad4bfd326794bec9ed9b5358ca08052af1873185d8f411b4a3537ebce"
+    },
+    {
+      "path": "docs/guides/DSH_SETUP.md",
+      "beforeSha256": "a9e87749b3d2a4ca336de59e06eec65793ac769aab438ddb176a806d118ec82a",
+      "afterSha256": "6d6a46475b157438902dab50b1f102cb1da0eab559e9bd80e2f0f97df97dcbbc"
+    },
+    {
+      "path": "docs/guides/SECURITY_BASELINE.md",
+      "beforeSha256": "47ee68b42f1491bbfef1db487e8f934dfa57dc3f07b3e36b6bd02c11aff91546",
+      "afterSha256": "34a3b4014c32e9a0c164ba5fb6375e746bc92d9952e5c6b751ed5f133ff2b717"
     },
     {
       "path": "dsh/agent-presets/qq-chat-v2/agent.cordis.yml",
       "beforeSha256": "d2f86fb2f083a6afe2c2690ffcb9b21cb51528ea0b6d2a6e45e9e38c9c410951",
-      "afterSha256": "b53e183417999d172750d15a086766d414460c595b1b74db60ea24971665e8ea"
+      "afterSha256": "a3d09b586bfc853033e875af77d60f3bdb2770cd5306596b18852b453a168608"
     },
     {
       "path": "package.json",
-      "beforeSha256": "2e81a27e0c77727374590596b7abc733185c2a0a14736659b461e1e56f0ded5a",
-      "afterSha256": "482f724ea04553babbcfc32998660835a69b9d20cbc51aafce5ccb5e3a631fc3"
+      "beforeSha256": "3b76d10f30b5597e48e339902c3bdcc007281c1669170bccb3d7b27cd7713159",
+      "afterSha256": "460b09caada27eeed069b30131c9eeca2189089fa2231d02d8643fa728c80f32"
     },
     {
       "path": "plugins/qq-agent-presets/presets/qq-chat-v2.patch.yml",
       "beforeSha256": "852f8ead77a68868b5d5b59cd579f1eef53173387bb7b4c1aaca3d4d09f276fc",
-      "afterSha256": "586be01d6eaf2674ef2955dfabe59c9c60d233604555175697a2f27840f82602"
+      "afterSha256": "47c8999b3ed4324848fc81c4b5265fc4fba4cb61f20c98cb8df3f51015a074dd"
     },
     {
       "path": "scripts/audit-bridge-harness.mjs",
-      "beforeSha256": "5c1feffe0e7ff90f4dd5d652f661c5f62b72bd6e75836e6d429d67ffd30cad6c",
-      "afterSha256": "52f69858b8205b40bfac784d0464aa9c72f1cff756aab2feb952a862fc24cece"
+      "beforeSha256": "401f062a9fb25fd72c00e15c47eaee56cddb9c8985afb36c2d3bcf2d83f20fc8",
+      "afterSha256": "1f7986d77ab5fb654a070a9f9b79a1ff026628d5a5ae6026b9ecf45d3c29ff26"
     },
     {
       "path": "scripts/console-ui-fixture.mjs",
-      "beforeSha256": "57c01a67146048d1185d83220d6238c8ecbd0aad91b6ef472da99c871d87b90e",
-      "afterSha256": "9f17e9c46b3d77cd4d7c0ac4c73f3d73ff8d5541f6ea28a30deedfaf947049b3"
+      "beforeSha256": "0740d2013cd87e24553efb01f0aff47e53182d6fdd7062b3e2f2879cfa138f8a",
+      "afterSha256": "cd95e93f341fcb0e9dd2aedf9421fe26fc3a301a0ddd0bc5c11f9ea4716d635e"
     },
     {
       "path": "scripts/test-audit-bridge.mjs",
-      "beforeSha256": "4c4dcd2cef7c49757965b20c436647c1754e3cafb74a10e25339af185ff30de0",
-      "afterSha256": "a08eeb71c524571fe24d614e19048486df6db73217d2391b9f7ddbb54313c746"
+      "beforeSha256": "7e425855fda4394a15c30287c1164247ac4c90191356350aab1f5426e906aa71",
+      "afterSha256": "de715f698021c64592620728c8857862a117853bd33d0204fa2ce4fdc195a953"
     },
     {
       "path": "scripts/test-audit-regressions.mjs",
-      "beforeSha256": "48c0233739b7946ee29a37070d3dc27460f63261cae74cfe89af175f63cbaed9",
-      "afterSha256": "918c9cc487853f8903c431fba214ba3729d56b1a57c0877ef487b2da46b030fe"
+      "beforeSha256": "e0680c127e309697758e18ed1b01c4a30418e2575846140110da15ff2cfb3146",
+      "afterSha256": "e203321205e01207432d7379ab39363506d1bdebd2b7f465810e4b6546766443"
+    },
+    {
+      "path": "scripts/test-audit-security-mcp.mjs",
+      "beforeSha256": "69f5bbeda7a9307c510727c772e0c21ea1952837313038d13091d2dcc23e4c4f",
+      "afterSha256": "682c891e536026884ab838de9815736f3df9725a4b53d2755ab259eae3a05611"
+    },
+    {
+      "path": "scripts/test-audit-session-boundaries.mjs",
+      "beforeSha256": "c4d991022aae89b1ef493839de9ddd204d093c2dfb8eb6b3b9b91a151714a285",
+      "afterSha256": "c6d7420a2741e3b6acb80a167d645d191d108709879bb434bac7cbe47b77a414"
     },
     {
       "path": "scripts/test-code-scanning-boundaries.mjs",
@@ -74,14 +139,29 @@
       "afterSha256": "49f685b5e4780a814fdff2f63f352803876e33d7cd6f3537f37abe5f0d696381"
     },
     {
+      "path": "scripts/test-issue-followup-mcp.mjs",
+      "beforeSha256": "e48bce0f37f3425bfd8156f8103b359746cd167011b464ff246ca2cd01eb06dc",
+      "afterSha256": "f09d66a92d9e1bbc4d90388de48373c82a83f5b57174087f867ccab6b8e7c1e5"
+    },
+    {
+      "path": "scripts/test-issue-followup-runtime.mjs",
+      "beforeSha256": "9ed8de48d3fb29996dd43eadbbe633e9ffc70c135a7d9541379896030cd7e9e8",
+      "afterSha256": "f6ed8003394279e6b1fa82d3b53ce0a00b37011b8d708d0b2cd20818583ee814"
+    },
+    {
       "path": "scripts/test-preset-prompt.mjs",
       "beforeSha256": "a79adfbc3984ef812f4d869d7fd0a04b0fd4229d35aeee5670054940078b013a",
       "afterSha256": "2635986fdc303fc18cebf54f5af4cfc0c5a230a36b6ffbe692d0c055e2329f34"
     },
     {
+      "path": "scripts/test-qq-model-view.mjs",
+      "beforeSha256": "ea2bc704a5c5fd46d80023b4821791109b4aaf750e0a7bd845667aedb8d051c1",
+      "afterSha256": "65bed3031019b10645b2cf0e4dd9cc1e11e200f63488b1fa47d0d440006b97d8"
+    },
+    {
       "path": "scripts/test-qq-preset-contract.mjs",
       "beforeSha256": "8dd353233541ede82ee587ac1c84685c131f7ef5a284f91d1f358686818532ab",
-      "afterSha256": "dfd337ea9bbc93eb7ae0031aa10312a17b920671f4a494c0ee6f398a8c019dad"
+      "afterSha256": "4ef5ab1900a553ae3c62a88e1f00aa6ea7f77d66da12638f687649410386a412"
     },
     {
       "path": "scripts/test-role-card.mjs",
@@ -96,17 +176,22 @@
     {
       "path": "scripts/test-voice-system.mjs",
       "beforeSha256": "6320b6385328bc75d8bf7a75456bb6c968bad00c0c932934b3255ee3d4b3a2c2",
-      "afterSha256": "9614b37accc0e186f09226fab512c8a86a0636d0f2dc35248c20e7aa2528d73e"
+      "afterSha256": "6ca9a886e3b359ba471e1347cba174c1ee5a05abbe762065b6d34a79d5612f5e"
     },
     {
       "path": "scripts/test-voice.mjs",
       "beforeSha256": "b4ea3f8da694261afd8b2c7e97a7d314c291c987a072f2b772b85473236aef81",
-      "afterSha256": "8635820a0d97864b7d3c2e30e58b10c5902397750fff0aff797acd6b11e529e1"
+      "afterSha256": "09ce690f738082f309d3fb284c7515fd3b459eb5a071ba6dae2a047554b5f96f"
     },
     {
       "path": "src/bridge.js",
-      "beforeSha256": "7b3038ee39058c665bbee7c04a54f5f89c74c2c524447140aa6bc55599f6acdf",
-      "afterSha256": "35b208301ebdef078767e839c1613878bae6509482874f5fc6e869ace1bf1682"
+      "beforeSha256": "0ad6ed147f72806a23627dfd369169fa0de59b3d06bb5387a5dcd62b572737b4",
+      "afterSha256": "bf71a1630843efd9444b2c57518cdaf1754440f456f787bb1f7879ac148df3fc"
+    },
+    {
+      "path": "src/mcp-snowluma-safe.js",
+      "beforeSha256": "7ed17e3cfb56aa3b21271eb3fac8f67b72e09f90c15f563209beac200644d2eb",
+      "afterSha256": "4a6fd299bb37d7e6204921c757112a0646d0afa7ba07db6e307704a864c006a2"
     }
   ],
   "overlays": [
@@ -117,8 +202,8 @@
     },
     {
       "path": "PROVENANCE.json",
-      "sha256": "1a389d6e7ab3c32b7df26aea36c21acb4636ef1259a48826223e52ee57feafc1",
-      "bytes": 446
+      "sha256": "622cbdf097b09bcce1e2ea9d2d2baab9e3aed4859d5da7ad036a7a661cc68d1a",
+      "bytes": 449
     },
     {
       "path": "PUBLICATION.md",
@@ -132,8 +217,8 @@
     },
     {
       "path": "custom/README.md",
-      "sha256": "f667edc7044e468c4a7b5fc42e7f4e2e3db674b7825a0857dc6fca2862cf72f4",
-      "bytes": 1765
+      "sha256": "a6fcee9eaef90194774fcb66018778baaaa36881b6f38a555af4e2c16c4d73be",
+      "bytes": 2288
     },
     {
       "path": "custom/console/01-master-order.fragment",
@@ -186,14 +271,79 @@
       "bytes": 7745
     },
     {
+      "path": "custom/console/11-chat-model.fragment",
+      "sha256": "4674ab95f5b9395bb5ec60801ac7084cebe11603e1b7d8bdce6849ddca160c3d",
+      "bytes": 1358
+    },
+    {
+      "path": "custom/console/12-chat-model-legacy-end.fragment",
+      "sha256": "d36c78cd238a443d416752da76b2b102d157b7d55c99735b263df0792196a403",
+      "bytes": 114
+    },
+    {
+      "path": "custom/console/13-chat-model-client.fragment",
+      "sha256": "c9607f9ace5b54dfe63a0cb857451505c2065a79bbdafea499051d12fa99f82e",
+      "bytes": 3910
+    },
+    {
+      "path": "custom/console/14-tts-panel.fragment",
+      "sha256": "0ae62e8aaffc3c6caa097fa01920d3cf80bf4f008913132ff0f0240efc874146",
+      "bytes": 1456
+    },
+    {
+      "path": "custom/console/15-tts-client.fragment",
+      "sha256": "07165fb2bd2814f58d69d6819c0b707e525628fa848956a39f314b28860d0417",
+      "bytes": 1750
+    },
+    {
       "path": "custom/console/patches.json",
-      "sha256": "f024dacff568f6042fd61bbb74709cc1b5a9aeb51aa6f544b9b397a247f15c7d",
-      "bytes": 5891
+      "sha256": "eaff777a931684e1dacce5ae3ae8d151b3fc2ee4030a8e686f339ab4e2f0371c",
+      "bytes": 6965
     },
     {
       "path": "custom/console/render.js",
       "sha256": "9eac395199fbcd2cc44e9db93d3fb47feae1a4eb5e3413960abf3ba7a48cf71c",
       "bytes": 957
+    },
+    {
+      "path": "custom/extensions/chat-model/README.md",
+      "sha256": "ba99459da1618986c9ad2aa49267dd9ccd8f2f98603e442260e7baa008753ba6",
+      "bytes": 1828
+    },
+    {
+      "path": "custom/extensions/chat-model/extension.json",
+      "sha256": "3e434afdae749ae6dfb0e67cea545bb8a8e1e591e7c2364a58d7ffd22a700bf1",
+      "bytes": 421
+    },
+    {
+      "path": "custom/extensions/chat-model/index.js",
+      "sha256": "7d0be1c36b3113b83c0424081aef93f960602b5ba98cc2037bd53d702a5de803",
+      "bytes": 9102
+    },
+    {
+      "path": "custom/extensions/tts/README.md",
+      "sha256": "975212fa40acc54340fff3e9cb65e2d9d05a1c24cbde5d02b24b0409be539678",
+      "bytes": 1985
+    },
+    {
+      "path": "custom/extensions/tts/extension.json",
+      "sha256": "abf52877f9748ede0cf9816bed1cab9d62a12e49eebf1a870f3444cf8c23d706",
+      "bytes": 404
+    },
+    {
+      "path": "custom/extensions/tts/index.js",
+      "sha256": "cde50c043a479d0286ec4a2594e8babcd151c94545451d1eb3ed132ef454a6a5",
+      "bytes": 9767
+    },
+    {
+      "path": "custom/extensions/tts/mcp.js",
+      "sha256": "b8765216db01f2e8410537ae64aecd99e2e586bb4dc838aae2d987b6c22e02c4",
+      "bytes": 1567
+    },
+    {
+      "path": "custom/extensions/tts/voices.js",
+      "sha256": "2e7641d3f8a49a5f010d32217b2e17b740b1e072904a7885cd0360ad7068cfe8",
+      "bytes": 2644
     },
     {
       "path": "custom/policy/autonomy-schedule.js",
@@ -267,8 +417,8 @@
     },
     {
       "path": "docs/UPSTREAM_UPGRADE.md",
-      "sha256": "ce268d43feb199c347542e1fc7a0aba194cf88cb569d868198cb78df58d2e060",
-      "bytes": 4672
+      "sha256": "108ab19b7cfb7da6df918003014f45d307478732046af95d9ff1732434641a2d",
+      "bytes": 4820
     },
     {
       "path": "docs/upstream/.gitignore",
@@ -282,13 +432,13 @@
     },
     {
       "path": "docs/upstream/README.en.md",
-      "sha256": "98469b60470d4c76cbe9a9fc63a6fd267a24aa772bbb406d76592a9d7f2c38f0",
-      "bytes": 6299
+      "sha256": "d824eeb84c3623c183127862fbc2517d4d4fc508a155d1ff8ba629995f1cc747",
+      "bytes": 7169
     },
     {
       "path": "docs/upstream/README.md",
-      "sha256": "50e9dcda52e4060deb352acef3d31f44273a73c7ba08fbfe04caa2a244963df8",
-      "bytes": 5716
+      "sha256": "e594dd871ce0d36e8f90e3cbd94121e6087ef1b530c2c12588994300af9b622b",
+      "bytes": 6494
     },
     {
       "path": "docs/upstream/config.example.json",
@@ -352,13 +502,13 @@
     },
     {
       "path": "integrations/dsh/qq-agent-presets/package.json",
-      "sha256": "ba77403a50ffa3486078bed98c6f45eda2b0b488959f96a7eeb5d00d7eee69b9",
-      "bytes": 497
+      "sha256": "ddf6e10b0b418d21fc8b1dbced36bde94d114e4a0488a02870509508fb5f53ab",
+      "bytes": 500
     },
     {
       "path": "integrations/dsh/qq-agent-presets/presets/qq-chat-v2.patch.yml",
-      "sha256": "586be01d6eaf2674ef2955dfabe59c9c60d233604555175697a2f27840f82602",
-      "bytes": 26596
+      "sha256": "47c8999b3ed4324848fc81c4b5265fc4fba4cb61f20c98cb8df3f51015a074dd",
+      "bytes": 26567
     },
     {
       "path": "integrations/dsh/qq-agent-presets/presets/qq-chat.patch.yml",
@@ -372,8 +522,8 @@
     },
     {
       "path": "integrations/dsh/qq-agent-presets/qq-tool-restrict.mjs",
-      "sha256": "2535d9ba3bf312cc9694e6aadbcb01c26d471ae4c09fa6fbc526ab9eeaa8a0c0",
-      "bytes": 20960
+      "sha256": "0e849c272d5bdb8fc929ca5db49577a29379c81efed6d916a007c6b1bec3263c",
+      "bytes": 21434
     },
     {
       "path": "integrations/dsh/qq-mode-console/cordis.patch.yml",
@@ -471,9 +621,14 @@
       "bytes": 4775
     },
     {
+      "path": "scripts/test-chat-model-extension.mjs",
+      "sha256": "798ee18b1c2972cceddf06fdb4052fb0c423adcf89df4cb887af1f8bd1789a1d",
+      "bytes": 9648
+    },
+    {
       "path": "scripts/test-collect-napcat.mjs",
-      "sha256": "f8292dc4c5397a6eaa8b1d13817f63e78c5cd56712f7483cf2cace17b6d75026",
-      "bytes": 2534
+      "sha256": "9ab58f3e044f754527ac36544c8dce28c7aa89ff09eabd75ca5acf46b2f13cae",
+      "bytes": 2555
     },
     {
       "path": "scripts/test-console-controls-ui.mjs",
@@ -487,18 +642,18 @@
     },
     {
       "path": "scripts/test-custom-modules.mjs",
-      "sha256": "3f08c915436364a238b2474d105bf1ef8fe0d5ca5520ddd829831bb0e5333a27",
-      "bytes": 3725
+      "sha256": "6bfca54f6a1c4d20d64cbe28921247123e837e5a05d71e1e25b1cfd19b918b99",
+      "bytes": 3792
     },
     {
       "path": "scripts/test-custom-regression.mjs",
-      "sha256": "9139eea3264f3f8713d0ec1382edc2ebe3e88449ccb6fce3be4e20906828c3a7",
-      "bytes": 1490
+      "sha256": "c33e23f1e387ca97c54dc79a5c542dc137b192c654e3900b2237d535fc801ffc",
+      "bytes": 1549
     },
     {
       "path": "scripts/test-custom-upgrade.mjs",
-      "sha256": "8edec5f56242960303748f2687bc7965a97a3ba816ae2017effc4c8ed7ac0f64",
-      "bytes": 5714
+      "sha256": "6efc75df3cda375982399e5c46c3ab0908c140574c1f488a674ccac0c17672a1",
+      "bytes": 6404
     },
     {
       "path": "scripts/test-group-continuous90.mjs",
@@ -529,6 +684,11 @@
       "path": "scripts/test-master-schedule-api.mjs",
       "sha256": "5f8bebf43f0c4091ef310f7c3790967b935adabf7e6385c5bb7c7655752034ad",
       "bytes": 4060
+    },
+    {
+      "path": "scripts/test-tts-extension.mjs",
+      "sha256": "6ca6d5ef572515c6aa99ff9cdb19309e2815a73d4a3b060b804c41724ce5cb4a",
+      "bytes": 16291
     },
     {
       "path": "scripts/test-unified-controls-api.mjs",

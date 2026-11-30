@@ -1,3 +1,5 @@
+import {createTtsExtension} from '../custom/extensions/tts/index.js';
+import {createChatModelExtension} from '../custom/extensions/chat-model/index.js';
 import { createVoiceRecord, createStickerCollector } from '../custom/runtime/media-compat.js';
 import { renderPatch } from './build-agent-preset-patches.mjs';
 import { renderCustomizedConsole } from '../custom/console/render.js';
@@ -46,6 +48,8 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
     consoleToken: 'fixture-console-token', slang: { enabled: false }, ...config,
   }));
   if (savedState) fs.writeFileSync(path.join(temp, 'state/sessions.json'), JSON.stringify(savedState));
+  fs.mkdirSync(path.join(temp, 'state/extensions'), { recursive: true });
+  fs.writeFileSync(path.join(temp, 'state/extensions/chat-model.json'), JSON.stringify({ version: 1, mode: 'fixed', provider: config.dsh?.provider || 'deepseek-official', model: config.dsh?.model || 'deepseek-flash', reasoningEffort: config.dsh?.reasoningEffort || 'max' }));
   // 额外状态文件（用于测试"启动时读到损坏/旧版文件"这类路径）。
   for (const [rel, content] of Object.entries(files)) {
     const target = path.join(temp, rel);
@@ -105,7 +109,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
       // 真实的 DSH 会采用调用方预分配的 sessionId（host-apiproxy：`payload.sessionId ?? session-<uuid>`），
     // 夹具必须同样照做，否则「执行期会话绑定」在测试里永远看不到绑定形态的 id。
     create: async (params) => { calls.created.push(params); return success({ sessionId: params?.sessionId ?? `fixture-${calls.created.length}` }); },
-      selectModel: async () => success({ selected: { provider: 'fixture', model: 'fixture' } }),
+      selectModel: async payload => success({ selected: { provider: payload.provider, model: payload.model, ...(payload.reasoningEffort ? { reasoningEffort: payload.reasoningEffort } : {}) } }),
       prompt: async (params) => { calls.prompts.push(params); return success({}); },
     },
     respond: async (params) => { calls.responded.push(params); return success({}); },
@@ -182,9 +186,9 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
     closeGroupTurn, maintainGroupObserver, preSleepWaitBlockedV2,
     evaluateWakeTriggerV2, scheduleWakeV2, wakePriorityV2, autonomyWakeBlocked, directReplyWake,
     syncStickerLibrary, listStickersForV2, getStickerImageData, collectStickerV2,
-    refreshMode, modeAllowed, trackTurnEvent, replayPendingWakeReasonsV2,
+    refreshMode, sessionEvents, modeAllowed, trackTurnEvent, replayPendingWakeReasonsV2,
     collectors, reverse, setupSleepTimerV2,
-    handleSessionSnapshot, replayDeferredDeliveries, deliveryCursors, sessionPolicy,
+    handleSessionSnapshot, replayDeferredDeliveries, deliveryCursors,
     getInitialPrompt, setInitialPrompt, loadInitialPrompts, formatInitialPromptV2,
     initialPrompts, initialPromptMaxChars,
     extractMediaFromSegments, segmentsToText, fetchOneBotImage, fetchMediaData, resolveMediaList,
@@ -228,7 +232,7 @@ export async function bridgeHarness({ config = {}, savedState, files = {}, globa
     discoverDshBaseUrl: async () => null,
     resolveInstalledPreset, synchronizePreset, renderPatch, persistSnowLumaEndpoint, persistToken,
     ...markdown, ...sensitive, ...wait, ...safeFetch, ...forward, ...slang, ...sticker,
-    createVoiceRecord, createStickerCollector, renderCustomizedConsole, consoleGateway: (req, host) => consoleGateway(req, host, context.process.env), resolveInstalledPreset, synchronizePreset, createGroupRuntime, ...masterSchedule, ...groupPolicy, ...consoleControls, ...modelPrices, ...autonomySchedule, ...tokenLedger, ...voiceLib, ...stateAcl, ...presetPrompt, ...roleCard, renderPatch,
+    createVoiceRecord, createStickerCollector, renderCustomizedConsole, consoleGateway: (req, host) => consoleGateway(req, host, context.process.env), resolveInstalledPreset, synchronizePreset, createGroupRuntime, createChatModelExtension, createTtsExtension, ...masterSchedule, ...groupPolicy, ...consoleControls, ...modelPrices, ...autonomySchedule, ...tokenLedger, ...voiceLib, ...stateAcl, ...presetPrompt, ...roleCard, renderPatch,
     // 桥接的出图出口会调归一化（体积/动图抽帧）：VM 里必须能拿到这几个函数。
     normalizeImageForModel: mediaNormalize.normalizeImageForModel,
     sniffImage: mediaNormalize.sniffImage,

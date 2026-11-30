@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const tests=[
+ 'test-tts-extension.mjs','test-chat-model-extension.mjs',
  'test-group-master-schedule.mjs','test-master-schedule-api.mjs','test-console-controls-ui.mjs',
  'test-unified-group-policy.mjs','test-unified-controls-api.mjs','test-console-controls.mjs',
  'test-group-continuous90.mjs','test-group-observer.mjs','test-group-participation.mjs',

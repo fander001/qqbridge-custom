@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {bridgeHarness} from './audit-bridge-harness.mjs';
-const png=Buffer.from(['iVBORw0KGgoAAAANSUhEUgAA','AAEAAAABCAQAAAC1HAwCAAAA','C0lEQVR42mP8/x8AAwMCAO+k','3ioAAAAASUVORK5CYII='].join(''),'base64');
+const png=Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c020000000b4944415478da63fcff1f0003030200efa4de2a0000000049454e44ae426082','hex');
 const md5=crypto.createHash('md5').update(png).digest('hex').toUpperCase();
 const old={id:'existing',resId:'existing',url:'https://public.invalid/old',
  md5:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',localNote:'preserve original note'};

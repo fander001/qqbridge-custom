@@ -1,0 +1,16 @@
+{
+  "id": "chat-model",
+  "version": "1.0.0",
+  "api": 1,
+  "entry": "./index.js",
+  "state": "state/extensions/chat-model.json",
+  "console": "custom/console/11-chat-model.fragment",
+  "hooks": [
+    "authenticated-console-request",
+    "ensure-session-model"
+  ],
+  "upstreamFilesUnchanged": [
+    "public/console.html"
+  ],
+  "upgrade": "Included by the existing custom/upgrade bundle; state/ is never overwritten."
+}

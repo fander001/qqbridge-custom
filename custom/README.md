@@ -18,3 +18,7 @@
 控制台的 `public/console.html` 已恢复为上游基线原文。HTTP 返回前，组合器按独立锚点清单插入开关页面等定制内容。本次组合结果与重构前页面逐字一致。上游布局变化导致锚点丢失或重复时会报错，需要适配片段，不能默默插到错误位置。
 
 `upgrade/` 是生成产物，修改规则时先修改上面的维护源文件，然后重新构建；不要只修改补丁包中的副本。完整说明见 [模块与剩余接入点](../docs/CUSTOMIZATIONS.md) 和 [升级操作](../docs/UPSTREAM_UPGRADE.md)。
+
+2026-11-06：新增 `extensions/chat-model/` 独立模型选择扩展及控制台 11–13 片段。设置存于 `state/extensions/chat-model.json`，由升级工具保留。
+
+2026-11-06：新增独立 `custom/extensions/tts/` 文字转 QQ 语音扩展和控制台 14–15 片段；群聊 QQ 原生、私聊腾讯云。设置、凭据、用量保存在 `state/extensions/tts/`，升级包排除并原样保留。新增工具 `qq_speak` 后需重启 DSH 读取工具清单。验证入口 `scripts/test-tts-extension.mjs`。

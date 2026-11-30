@@ -50,6 +50,31 @@
       "id": "10-control-bindings",
       "before": "  });\n})();\n</script>\n</body>\n",
       "fragment": "10-control-bindings.fragment"
+    },
+    {
+      "id": "11-chat-model",
+      "before": "      <h2 data-note=\"下一条消息生效\">DSH 模型与思考强度</h2>\n      <div class=\"meta\">模型：<span id=\"dshModelText\">-</span> ｜ 提供方：<span id=\"dshProviderText\">-</span></div>\n",
+      "fragment": "11-chat-model.fragment"
+    },
+    {
+      "id": "12-chat-model-legacy-end",
+      "before": "      <div class=\"meta\" id=\"dshEffortSideEffect\"></div>\n    </section>\n<section id=\"section-security\"",
+      "fragment": "12-chat-model-legacy-end.fragment"
+    },
+    {
+      "id": "13-chat-model-client",
+      "before": "setConsolePage(location.hash.slice(1), { updateHash:false });",
+      "fragment": "13-chat-model-client.fragment"
+    },
+    {
+      "id": "14-tts-panel",
+      "before": "<section id=\"section-dsh\" data-page=\"overview\" class=\"card span-all\">",
+      "fragment": "14-tts-panel.fragment"
+    },
+    {
+      "id": "15-tts-client",
+      "before": "setConsolePage(location.hash.slice(1), { updateHash:false });",
+      "fragment": "15-tts-client.fragment"
     }
   ]
 }

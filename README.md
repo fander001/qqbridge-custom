@@ -10,6 +10,8 @@
 - 每日定时开关：北京时间，支持跨午夜；手动切换会停用定时。
 - 高峰／闲时权限矩阵：分别控制主人艾特、普通艾特、文字召唤、引用、续聊、聊天抽样及冷场检查。
 - 选择性续聊：相关接话可延长观察窗口，支持冷却、抽样概率与分条预算，不要求每句都回。
+- 独立 QQ 聊天模型扩展支持跟随 DSH 会话或固定模型。模型提供关闭思考档时保留该档位。
+- 群聊与私聊共用腾讯云 TTS 设置及预算，语音发送与回读状态分别记录。
 - 媒体兼容：语音跨容器传输、成功后扣额，表情缓存、MD5 去重与会话备注。
 - 独立“开关控制”页面：保留原控制台，上游 HTML 与定制片段分开维护。
 - 局域网反向代理的入口校验，以及 DSH bundle 预设同步适配。
@@ -42,7 +44,7 @@ node custom/upgrade/apply.mjs apply --target <新版源码目录>
 
 ## 安装与使用
 
-需要 Node.js **22.13+**、兼容的 DSH 和 OneBot v11 服务。本地定制原基线为 qq-bridge `0.2.1-r2`，已适配的原部署 DSH 为 `0.2.1-rc.5`。
+需要 Node.js **22.13+**、兼容的 DSH 和 OneBot v11 服务。当前基线为 qq-bridge `0.2.2-final`，已验证 DSH `0.2.2-rc.5`。与该 DSH 版本同机运行需 Node.js 24.9+。
 
 ```sh
 npm ci --legacy-peer-deps
@@ -63,7 +65,7 @@ Windows 可使用 `Copy-Item config.example.json config.json`。随后填写自�
 node scripts/test-custom-regression.mjs
 ```
 
-20 组本地隔离回归覆盖群聊策略、定时、续聊、控制台、网关及权限边界。使用临时配置和模拟 QQ/DSH，不调用模型或向真实 QQ 发消息。补丁包还在干净基线、兼容的上游改动及 Windows 换行场景下验证。
+22 组本地隔离回归覆盖群聊策略、定时、续聊、控制台、网关及权限边界。使用临时配置和模拟 QQ/DSH，不调用模型或向真实 QQ 发消息。补丁包还在干净基线、兼容的上游改动及 Windows 换行场景下验证。
 
 这些检查证明测试覆盖范围内的行为；不代替你部署后对真实 DSH、OneBot 及网络访问的验证。
 
@@ -88,4 +90,6 @@ QQ 消息与上下文可能发送给 DSH 和配置的模型服务；启用搜索
 
 ## 当前公开版本
 
-基线为 `0.2.1-r2`。角色、账号和部署信息已通用化，实际人格和语音库不在仓库中。当前上游采用根目录 `LICENSE` 的 PolyForm Noncommercial 1.0.0，第三方声明见 `NOTICE.md` 与 `THIRD_PARTY_NOTICES.md`。
+基线为 `0.2.2-final`。角色、账号和部署信息已通用化，实际人格和语音库不在仓库中。当前上游采用根目录 `LICENSE` 的 PolyForm Noncommercial 1.0.0，第三方声明见 `NOTICE.md` 与 `THIRD_PARTY_NOTICES.md`。
+
+原 QQBridge 仓库已归档，参见 [上游归档说明](SUNSET.md)。

@@ -3,8 +3,8 @@
   "maintainer": "fander001",
   "upstream": {
     "repository": "https://github.com/Derpyu520/qq-bridge",
-    "commit": "b80fa51bc03fc4d5a1ef9a4cad7029e796b8fc67",
-    "version": "0.2.1-r2"
+    "commit": "12e66d2cdbea1158c085e68c13e80e004989a099",
+    "version": "0.2.2-final"
   },
   "publication": {
     "mode": "sanitized-source-only",
@@ -12,7 +12,7 @@
     "privateRuntimeDataIncluded": false
   },
   "compatibility": {
-    "dsh": "0.2.1-rc.5",
+    "dsh": "0.2.2-rc.5",
     "alphaRequired": false
   }
 }

@@ -1,0 +1,42 @@
+// Independent chat-model extension UI; no credentials or chat content are handled here.
+(() => {
+  const mode=document.getElementById('qqModelMode'),choice=document.getElementById('qqModelChoice'),effort=document.getElementById('qqModelEffort');
+  const save=document.getElementById('qqModelSave'),refresh=document.getElementById('qqModelRefresh'),message=document.getElementById('qqModelMsg'),note=document.getElementById('qqModelNote');
+  let current=null,dirty=false,busy=false;
+  const encode=(p,m)=>JSON.stringify([p,m]);
+  function selectedModel(){let pair;try{pair=JSON.parse(choice.value);}catch{return null;}return current?.groups?.find(g=>g.id===pair[0])?.models.find(m=>m.id===pair[1])??null;}
+  function setBusy(value){busy=value;save.disabled=value;refresh.disabled=value;}
+  function syncMode(){document.getElementById('qqModelFixedFields').hidden=mode.value!=='fixed';note.textContent=mode.value==='follow-session'?'保持每个 QQ 会话在 DSH 中的模型选择；新会话使用 DSH 当时的默认模型。修改其他 DSH 会话的模型不会替换已有 QQ 会话。':'保存后，已有和新建 QQ 会话均在下一次消息或唤醒时应用。DSH 当前的模型切换接口也会更新其全局默认。';}
+  function renderEfforts(wanted=effort.value){effort.replaceChildren(new Option('模型默认',''));for(const item of selectedModel()?.reasoning?.efforts??[])effort.add(new Option(item.name||item.id,item.id));effort.value=[...effort.options].some(o=>o.value===wanted)?wanted:'';}
+  async function load(preserve=false){
+    if(busy)return;setBusy(true);
+    const previous=choice.value,previousEffort=effort.value,previousMode=mode.value;
+    try{
+      const r=await api('/api/extensions/chat-model');if(!r.ok)throw new Error(r.error||'读取失败');current=r;
+      choice.replaceChildren();
+      for(const group of r.groups??[]){const optgroup=document.createElement('optgroup');optgroup.label=group.name||group.id;for(const model of group.models??[]){const o=new Option(model.name||model.id,encode(group.id,model.id));optgroup.appendChild(o);}choice.appendChild(optgroup);}
+      const desired=preserve&&dirty?previous:encode(r.provider,r.model);
+      const available=[...choice.options].some(o=>o.value===desired);
+      if(!available&&r.provider&&r.model&&!dirty){const unavailable=new Option(r.provider+'/'+r.model+'（暂不可用）',desired);unavailable.disabled=true;choice.add(unavailable);}
+      choice.value=available||!dirty?desired:choice.options[0]?.value??'';
+      mode.value=preserve&&dirty?previousMode:r.mode;
+      renderEfforts(preserve&&dirty?previousEffort:r.reasoningEffort);syncMode();
+      message.textContent=r.catalogError||(available||r.mode==='follow-session'?'': '已保存的模型暂不可用，请刷新列表后确认。');
+    }catch(error){message.textContent='读取失败：'+(error?.message||'未知错误');}finally{setBusy(false);}
+  }
+  mode.addEventListener('change',()=>{dirty=true;syncMode();});
+  choice.addEventListener('change',()=>{dirty=true;renderEfforts('');});
+  effort.addEventListener('change',()=>{dirty=true;});
+  refresh.addEventListener('click',()=>load(true));
+  save.addEventListener('click',async()=>{
+    if(busy)return;setBusy(true);message.textContent='保存中…';
+    try{
+      let body={mode:mode.value};
+      if(mode.value==='fixed'){if(!selectedModel())throw new Error('请从 DSH 当前可用列表选择模型。');const [provider,model]=JSON.parse(choice.value);body={...body,provider,model,reasoningEffort:effort.value};}
+      const r=await api('/api/extensions/chat-model','POST',body);if(!r.ok)throw new Error(r.error||'保存失败');dirty=false;message.textContent='✅ '+r.message;
+    }catch(error){message.textContent='保存失败：'+(error?.message||'未知错误');}finally{setBusy(false);}
+  });
+  load();
+})();
+
+setConsolePage(location.hash.slice(1), { updateHash:false });

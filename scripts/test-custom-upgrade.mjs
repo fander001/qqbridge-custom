@@ -24,7 +24,10 @@ try {
  fs.writeFileSync(path.join(target,'config.json'),config);
  fs.mkdirSync(path.join(target,'roles'),{recursive:true});fs.writeFileSync(path.join(target,'roles/personal.md'),'unchanged-role');
  fs.mkdirSync(path.join(target,'state'),{recursive:true});fs.writeFileSync(path.join(target,'state/private.json'),'{"keep":true}');
- const protectedFiles=['config.json','roles/personal.md','state/private.json','README.md','config.example.json'];
+ fs.mkdirSync(path.join(target,'state/extensions'),{recursive:true});fs.writeFileSync(path.join(target,'state/extensions/chat-model.json'),JSON.stringify({version:1,mode:'fixed',provider:'chatgpt-plan',model:'gpt-6-luna',reasoningEffort:'medium'}));
+ fs.mkdirSync(path.join(target,'state/extensions/tts'),{recursive:true});
+ for(const p of ['settings.json','usage.json','credentials.json'])fs.writeFileSync(path.join(target,'state/extensions/tts',p),JSON.stringify({privateFixture:p}));
+ const protectedFiles=['config.json','roles/personal.md','state/private.json','state/extensions/chat-model.json','state/extensions/tts/settings.json','state/extensions/tts/usage.json','state/extensions/tts/credentials.json','README.md','config.example.json'];
  const before=Object.fromEntries(protectedFiles.map(p=>[p,hash(path.join(target,p))]));
  const bridgeBefore=hash(path.join(target,'src/bridge.js'));
  const checked=await applyUpgrade(bundle,target,{checkOnly:true});assert.equal(checked.checkOnly,true);
@@ -36,7 +39,7 @@ try {
  assert.equal(renderCustomizedConsole(fs.readFileSync(path.join(target,'public/console.html'),'utf8')),readCustomizedConsole());
  assert.equal((await applyUpgrade(bundle,target,{checkOnly:false})).alreadyApplied,true);
  fs.symlinkSync(path.join(root,'node_modules'),path.join(target,'node_modules'),'junction');
- for(const script of ['test-group-master-schedule.mjs','test-unified-group-policy.mjs','test-group-continuous90.mjs','test-console-controls-ui.mjs','test-custom-modules.mjs']) {
+ for(const script of ['test-tts-extension.mjs','test-chat-model-extension.mjs','test-group-master-schedule.mjs','test-unified-group-policy.mjs','test-group-continuous90.mjs','test-console-controls-ui.mjs','test-custom-modules.mjs']) {
   const result=spawnSync(process.execPath,[path.join(target,'scripts',script)],{cwd:target,encoding:'utf8',timeout:30000});
   assert.equal(result.status,0,script+'\n'+result.stdout+'\n'+result.stderr);console.log(result.stdout.trim());
  }

@@ -1,0 +1,11 @@
+<section id="section-tts" data-page="overview" class="card span-all">
+<h2 data-note="保存后下一条语音生效">文字转 QQ 语音</h2>
+<div class="meta">群聊与私聊统一使用腾讯云 TTS 和下方音色，与 Cortico 共享资源包。可请求语音，也允许她按聊天语境偶尔自主使用；每条最多 140 字。</div>
+<div class="row"><label><input id="qqTtsEnabled" type="checkbox" style="width:auto"> 启用文字转语音</label></div>
+<div class="row"><label for="qqTtsVoice">群聊／私聊统一音色</label><select id="qqTtsVoice" style="flex:1"></select></div>
+<div class="row"><label for="qqTtsSpeed">语速</label><input id="qqTtsSpeed" type="number" min="-2" max="6" step="0.1" style="width:85px"><label for="qqTtsVolume">音量</label><input id="qqTtsVolume" type="number" min="-10" max="10" step="0.1" style="width:85px"><label for="qqTtsLimit">累计字符上限</label><input id="qqTtsLimit" type="number" min="100" max="18000" step="100" style="width:110px"></div>
+<div class="row"><button id="qqTtsSave">保存语音设置</button><button id="qqTtsRefresh">刷新</button><span id="qqTtsMsg" class="meta"></span></div>
+<div id="qqTtsStatus" class="meta"></div><div id="qqTtsQuota" class="meta"></div>
+<div class="meta">沿用语音开关、当前会话权限与频率限制；不会把每条文字回复自动转成语音。</div>
+</section>
+<section id="section-dsh" data-page="overview" class="card span-all">

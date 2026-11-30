@@ -1,0 +1,18 @@
+// Independent TTS controls; credentials stay on the server.
+(() => {
+ const el=id=>document.getElementById(id),message=el('qqTtsMsg');let busy=false;
+ function setBusy(v){busy=v;el('qqTtsSave').disabled=v;el('qqTtsRefresh').disabled=v;}
+ function render(r){
+  el('qqTtsEnabled').checked=r.enabled;
+  const select=el('qqTtsVoice');select.replaceChildren();for(const v of r.voices)select.add(new Option(v.name,String(v.id)));select.value=String(r.voice);
+  el('qqTtsSpeed').value=r.speed;el('qqTtsVolume').value=r.volume;el('qqTtsLimit').value=r.characterLimit;
+  el('qqTtsStatus').textContent='腾讯云凭据：'+(r.credentialsSaved?'已配置':'未配置')+' ｜ QQ Bridge 群聊＋私聊累计：'+r.charactersUsed+' 字 / '+r.characterLimit+' 字'+(r.voiceEnabled?'':' ｜ QQ 语音总开关已关闭');
+  el('qqTtsQuota').textContent=r.quotaNote;
+ }
+ async function load(){if(busy)return;setBusy(true);try{const r=await api('/api/extensions/tts');if(!r.ok)throw new Error(r.error||'读取失败');render(r);message.textContent='';}catch(e){message.textContent=e.message;}finally{setBusy(false);}}
+ el('qqTtsRefresh').addEventListener('click',load);
+ el('qqTtsSave').addEventListener('click',async()=>{
+  if(busy)return;setBusy(true);try{const r=await api('/api/extensions/tts','POST',{enabled:el('qqTtsEnabled').checked,voice:Number(el('qqTtsVoice').value),speed:Number(el('qqTtsSpeed').value),volume:Number(el('qqTtsVolume').value),characterLimit:Number(el('qqTtsLimit').value)});if(!r.ok)throw new Error(r.error||'保存失败');render(r);message.textContent='已保存，下一条语音生效。';}catch(e){message.textContent=e.message;}finally{setBusy(false);}
+ });load();
+})();
+setConsolePage(location.hash.slice(1), { updateHash:false });
