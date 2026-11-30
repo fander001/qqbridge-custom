@@ -2,7 +2,7 @@
 
 基于 [Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge) 的个人定制版。连接 QQ / OneBot v11 与 DeepSeek Harness（DSH），把群聊控制、峰谷策略、续聊和网页控制台定制拆成独立模块，并提供带预检的上游升级补丁包。
 
-原项目已经提供网页控制台、角色卡与仿真模式；本仓库在此基础上扩展，不代表 QQ、DeepSeek、NapCat 或 SnowLuma 官方产品。
+> **个人非商业项目。** 维护者将本项目用于个人学习、自托管和兼容性测试。实际使用、修改与分发请遵循 [仓库许可证](LICENSE) 及相关服务条款。接入真实账号或处理他人消息前，请先阅读下方的[使用与数据声明](#使用与数据声明)。
 
 ## 主要定制
 
@@ -75,21 +75,22 @@ node scripts/test-custom-regression.mjs
 
 ## 来源、发布与许可
 
-本仓库是从本地定制版本生成的**脱敏公开副本**，不继承包含个人标识的原始私有 Git 历史。真实配置、角色卡、状态、完整备份、OAuth/SSH 凭据和 node_modules 均未发布。
+本仓库从本地定制版导出，发布内容为脱敏源码、示例配置与升级补丁。真实配置、角色卡、聊天状态、个人音频、完整备份、凭据和已安装的依赖保留在本地。
 
-- 上游：[Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge)，基线提交 `a49877f4e58d04e47532d44b803360d0f001160d`。
-- 原作者：Copyright (c) 2026 Derpyu520 and qq-bridge / QSH contributors。
-- 本地定制：Copyright (c) 2026 fander001，沿用 MIT 条款。
-- 根目录 [LICENSE](LICENSE) 保留上游原文；另见 [NOTICE](NOTICE) 与 [第三方说明](THIRD_PARTY_NOTICES.md)。
-- dsh-setting-restart 保留 [独立 MIT 许可证](integrations/dsh/dsh-setting-restart/LICENSE)。
+- 上游为 [Derpyu520/qq-bridge](https://github.com/Derpyu520/qq-bridge) 的 `0.2.2-final`，基线提交为 `12e66d2cdbea1158c085e68c13e80e004989a099`。保留 Derpyu520 及 qq-bridge 贡献者的署名。本地改动与文档署名见 [NOTICE](NOTICE)。
+- 基于该上游版本的代码依 [PolyForm Noncommercial License 1.0.0](LICENSE) 使用、修改和分发。分发时应随附许可正文或其官方链接，并保留许可证要求的 `Required Notice:` 署名。商业用途须另行取得相应授权。
+- 随附组件依各自许可授权。[dsh-setting-restart](integrations/dsh/dsh-setting-restart/LICENSE) 保留其独立 MIT 许可证。本地可独立授权部分的许可声明以对应文件为准，合并后的版本仍须遵守上游许可。详见 [上游许可说明](NOTICE.md) 和 [第三方说明](THIRD_PARTY_NOTICES.md)。
 
-依赖、外部服务、角色素材及商标仍受各自条款约束，不能将全部依赖概括为 MIT。尤其 SnowLuma 相关包的许可声明需单独核实。这里不分发已安装的依赖或 SnowLuma/NapCat/QQ 本体。
+## 使用与数据声明
 
-QQ 消息与上下文可能发送给 DSH 和配置的模型服务；启用搜索、网页抓取后，相关请求还会发送给相应服务。请按自己的数据和访问边界配置。
-
+- **项目关系。** 本项目由个人独立维护，与腾讯／QQ、DeepSeek、SnowLuma、NapCat 等项目或服务方无隶属、官方合作或背书关系。文中的产品名用于说明兼容对象，相关商标和媒体素材的权利归各权利人。
+- **服务接入。** 软件许可和服务接入权限分别适用。接入真实账号前，请确认平台允许所用的网关、第三方工具和自动化操作，并遵守 [QQ 软件许可及服务协议](https://private-70457.njc.vod.tencent-cloud.com/902a63d1-8683-11f0-b83f-f69ce6aefb15) 及其他相关服务的现行条款。未经所需授权，请勿接入或代发消息。可使用模拟 OneBot 和 DSH 环境进行学习和测试。
+- **消息和隐私。** 根据部署配置，消息内容、图片、昵称和上下文可能经 DSH 送往模型服务。启用搜索、网页抓取或腾讯云 TTS 时，相关关键词、链接或待合成文本也可能发送到对应服务。接入群聊前，请向参与者说明自动回复及数据处理方式，并在需要时取得必要同意或其他授权。限制会话白名单和日志访问范围，避免传输与用途无关的个人信息。
+- **软件保障。** 本项目按现状提供。担保与责任范围以适用法律及 [LICENSE](LICENSE) 为准。第三方服务的可用性、账号限制和连接兼容性由各服务的规则及运行状态决定。
+- **问题反馈。** 权利人可通过 [GitHub Issues](https://github.com/fander001/qqbridge-custom/issues) 提供涉及的文件路径、权利依据和联系方式。公开反馈请省略私密资料和凭据。安全问题按 [SECURITY.md](SECURITY.md) 的渠道报告。
 
 ## 当前公开版本
 
-基线为 `0.2.2-final`。角色、账号和部署信息已通用化，实际人格和语音库不在仓库中。当前上游采用根目录 `LICENSE` 的 PolyForm Noncommercial 1.0.0，第三方声明见 `NOTICE.md` 与 `THIRD_PARTY_NOTICES.md`。
+基线为 `0.2.2-final`。角色、账号和部署信息已通用化，实际人格和语音库不在仓库中。
 
 原 QQBridge 仓库已归档，参见 [上游归档说明](SUNSET.md)。
